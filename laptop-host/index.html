@@ -226,6 +226,7 @@
       align-items: center;
       gap: 5px;
       flex-wrap: nowrap;
+      perspective: 260px;
     }
     .flip-row.active { display: flex; }
     .clock-time.hidden-clk { display: none; }
@@ -245,6 +246,16 @@
       font-variant-numeric: tabular-nums;
       color: var(--text);
       overflow: hidden;
+      transform-origin: center center;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+    }
+    .flip-tile::before {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 0; height: 50%;
+      background: rgba(255, 255, 255, 0.035);
+      pointer-events: none;
     }
     .flip-tile::after {
       content: "";
@@ -252,6 +263,7 @@
       left: 0; right: 0; top: 50%;
       height: 1.5px;
       background: var(--split-line);
+      pointer-events: none;
     }
     .flip-tile.sec {
       min-width: 42px;
@@ -260,11 +272,12 @@
       color: var(--accent);
     }
     .flip-tile.tick {
-      animation: flipTick 160ms ease-out;
+      animation: flipTick 320ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes flipTick {
-      0% { transform: scaleY(0.86); opacity: 0.72; }
-      100% { transform: scaleY(1); opacity: 1; }
+      0%   { transform: rotateX(-78deg) scaleY(0.92); opacity: 0.45; }
+      55%  { transform: rotateX(10deg) scaleY(1.02); opacity: 0.96; }
+      100% { transform: rotateX(0deg) scaleY(1); opacity: 1; }
     }
     .flip-colon {
       font-family: var(--font-clock);
@@ -334,8 +347,19 @@
       color: var(--accent);
       white-space: nowrap;
     }
-    .spark-svg { width: 100%; height: 18px; display: block; overflow: visible; }
-    .spark-line { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .spark-svg { width: 100%; height: 28px; display: block; overflow: visible; }
+    .spark-grid { stroke: var(--split-line); stroke-width: 0.7; stroke-dasharray: 2 3; }
+    .spark-area { fill: var(--accent); fill-opacity: 0.14; stroke: none; }
+    .spark-area.st-cool { fill: var(--c-cool) !important; }
+    .spark-area.st-info { fill: var(--c-info) !important; }
+    .spark-area.st-warn { fill: var(--c-warn) !important; }
+    .spark-area.st-hot  { fill: var(--c-hot) !important; }
+    .spark-line { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .spark-dot { fill: var(--accent); }
+    .spark-dot.st-cool { fill: var(--c-cool) !important; }
+    .spark-dot.st-info { fill: var(--c-info) !important; }
+    .spark-dot.st-warn { fill: var(--c-warn) !important; }
+    .spark-dot.st-hot  { fill: var(--c-hot) !important; }
 
     .bar-track { width: 100%; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--accent); transition: width var(--dur) linear; }
@@ -380,36 +404,72 @@
     .drive-chip.st-warn strong { color: var(--c-warn); }
     .drive-chip.st-hot strong { color: var(--c-hot); }
 
-    /* Screen 1: Task Manager + Thermals */
-    .tm-grid { display: grid; grid-template-columns: 0.78fr 1.42fr; gap: 6px; width: 100%; height: 100%; }
+    /* Screen 1: Accessible Task Manager + Thermals */
+    .tm-grid { display: grid; grid-template-columns: 0.62fr 1.68fr; gap: 6px; width: 100%; height: 100%; }
     .therm-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; flex: 1; min-height: 0; margin-top: 6px; }
     .tm-toolbar {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       margin-top: 6px;
       flex-shrink: 0;
+      align-items: center;
     }
     .tm-input {
       flex: 1;
+      min-width: 0;
       background: var(--track);
       color: var(--text);
       font-family: var(--font-mono);
       font-size: 10.5px;
-      padding: 5px 8px;
+      padding: 6px 8px;
       border-radius: 7px;
       outline: none;
     }
-    .proc-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; margin-top: 6px; }
+    .tm-quick {
+      display: flex;
+      gap: 4px;
+      margin-top: 5px;
+      flex-shrink: 0;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    .tm-chip {
+      appearance: none;
+      background: var(--track);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tm-chip.active { background: var(--accent-soft); color: var(--accent); }
+    .proc-head {
+      display: grid;
+      grid-template-columns: 1fr 52px 50px 58px 52px;
+      gap: 5px;
+      padding: 2px 8px;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .proc-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; margin-top: 2px; }
     .proc-row {
       display: grid;
-      grid-template-columns: 1fr 48px 46px 56px 40px;
+      grid-template-columns: 1fr 52px 50px 58px 52px;
       gap: 5px;
       align-items: center;
-      padding: 5px 8px;
-      background: var(--tile);
+      padding: 6px 8px;
+      background: var(--track);
       border-radius: 7px;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 10.5px;
+      min-height: 30px;
     }
     .proc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .proc-pid { color: var(--muted); font-size: 9.5px; }
@@ -417,10 +477,22 @@
       appearance: none;
       background: var(--c-hot-bg);
       color: var(--c-hot);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .quick-tm-btn {
+      appearance: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
       font-size: 9.5px;
       font-weight: 700;
-      padding: 3px 6px;
-      border-radius: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
       cursor: pointer;
     }
 
@@ -520,20 +592,23 @@
         <div class="panel">
           <div class="panel-top">
             <span class="kicker">Live Hardware</span>
-            <span id="hostMeta" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">Waiting for Host</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="hostMeta" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">Waiting for Host</span>
+              <button class="quick-tm-btn" id="btnQuickTm">Tasks ↗</button>
+            </div>
           </div>
           <div class="hw-grid">
             <div class="card" id="cardCpu">
               <div class="card-head"><span class="card-lbl">Processor</span><span class="hw-name" id="cpuHwName">Host CPU</span></div>
               <div class="big-row"><span class="big-val" id="valCpu">--%</span><span class="pill" id="badgeCpu">--°C · --W</span></div>
-              <svg class="spark-svg" viewBox="0 0 120 20" preserveAspectRatio="none"><polyline class="spark-line" id="spCpu" points="0,18 120,18" /></svg>
+              <svg class="spark-svg" viewBox="0 0 200 32" preserveAspectRatio="none"><line class="spark-grid" x1="0" y1="8" x2="200" y2="8" /><line class="spark-grid" x1="0" y1="16" x2="200" y2="16" /><line class="spark-grid" x1="0" y1="24" x2="200" y2="24" /><polygon class="spark-area" id="spCpuArea" points="0,30 200,30 200,30 0,30" /><polyline class="spark-line" id="spCpu" points="0,30 200,30" /><circle class="spark-dot" id="spCpuDot" cx="200" cy="30" r="2.4" /></svg>
               <div class="sub-row"><span id="subCpu">-- GHz</span><span id="hotCpu">HS --°C</span></div>
             </div>
 
             <div class="card" id="cardGpu">
               <div class="card-head"><span class="card-lbl">Graphics</span><span class="hw-name" id="gpuHwName">Host GPU</span></div>
               <div class="big-row"><span class="big-val" id="valGpu">--%</span><span class="pill" id="badgeGpu">--°C · --W</span></div>
-              <svg class="spark-svg" viewBox="0 0 120 20" preserveAspectRatio="none"><polyline class="spark-line" id="spGpu" points="0,18 120,18" /></svg>
+              <svg class="spark-svg" viewBox="0 0 200 32" preserveAspectRatio="none"><line class="spark-grid" x1="0" y1="8" x2="200" y2="8" /><line class="spark-grid" x1="0" y1="16" x2="200" y2="16" /><line class="spark-grid" x1="0" y1="24" x2="200" y2="24" /><polygon class="spark-area" id="spGpuArea" points="0,30 200,30 200,30 0,30" /><polyline class="spark-line" id="spGpu" points="0,30 200,30" /><circle class="spark-dot" id="spGpuDot" cx="200" cy="30" r="2.4" /></svg>
               <div class="sub-row"><span id="subGpu">VRAM -- / -- GB</span><span id="hotGpu">HS --°C</span></div>
             </div>
 
@@ -560,7 +635,7 @@
                 <span class="big-val" id="valNetDown" style="font-size:clamp(1.05rem,2.3vw,1.45rem);">↓ 0.0 MB/s</span>
                 <span class="pill" id="valNetUp">↑ 0 KB/s</span>
               </div>
-              <svg class="spark-svg" viewBox="0 0 120 20" preserveAspectRatio="none"><polyline class="spark-line st-info" id="spNet" points="0,18 120,18" /></svg>
+              <svg class="spark-svg" viewBox="0 0 200 32" preserveAspectRatio="none"><line class="spark-grid" x1="0" y1="8" x2="200" y2="8" /><line class="spark-grid" x1="0" y1="16" x2="200" y2="16" /><line class="spark-grid" x1="0" y1="24" x2="200" y2="24" /><polygon class="spark-area st-info" id="spNetArea" points="0,30 200,30 200,30 0,30" /><polyline class="spark-line st-info" id="spNet" points="0,30 200,30" /><circle class="spark-dot st-info" id="spNetDot" cx="200" cy="30" r="2.4" /></svg>
               <div class="sub-row"><span>ADB USB Link</span><span id="nvmeTemp">NVMe --°C</span></div>
             </div>
           </div>
@@ -584,12 +659,25 @@
         <div class="panel">
           <div class="panel-top">
             <span class="kicker">Task Manager</span>
-            <span id="tmStatus" style="font-family:var(--font-mono);font-size:9.5px;color:var(--muted);">Top Processes</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <span id="tmStatus" style="font-family:var(--font-mono);font-size:9.5px;color:var(--muted);">Top Processes</span>
+              <button class="tm-chip active" id="tmSortCpu">CPU ↓</button>
+              <button class="tm-chip" id="tmSortRam">RAM ↓</button>
+            </div>
           </div>
           <div class="tm-toolbar">
-            <input class="tm-input" id="tmRunCmd" type="text" placeholder="Run app on laptop (e.g. notepad, calc)" />
+            <input class="tm-input" id="tmFilter" type="text" placeholder="Filter apps..." style="flex:0.85;" />
+            <input class="tm-input" id="tmRunCmd" type="text" placeholder="Run cmd (notepad, calc...)" />
             <button class="mbtn accent" id="tmRunBtn">+ Run</button>
           </div>
+          <div class="tm-quick">
+            <span style="font-size:9px;color:var(--muted);text-transform:uppercase;">Quick:</span>
+            <button class="tm-chip" data-qrun="taskmgr">TaskMgr</button>
+            <button class="tm-chip" data-qrun="notepad">Notepad</button>
+            <button class="tm-chip" data-qrun="calc">Calc</button>
+            <button class="tm-chip" data-qrun="explorer">Files</button>
+          </div>
+          <div class="proc-head"><span>App</span><span>PID</span><span>CPU</span><span>RAM</span><span style="text-align:center;">Action</span></div>
           <div class="proc-list" id="procList">
             <div class="proc-row"><span class="proc-name">Waiting for laptop host...</span><span class="proc-pid">--</span><span>--%</span><span>-- MB</span><span></span></div>
           </div>
@@ -694,17 +782,41 @@
         serif: 'Georgia, Cambria, Times New Roman, serif'
       };
 
-      const hist = { cpu: Array(16).fill(0), gpu: Array(16).fill(0), net: Array(16).fill(0) };
+      const HIST_LEN = 40;
+      const hist = { cpu: Array(HIST_LEN).fill(0), gpu: Array(HIST_LEN).fill(0), net: Array(HIST_LEN).fill(0) };
+      let latestProcs = [];
+      let tmSortBy = 'cpu';
+      let tmFilterText = '';
       const fmtTemp = c => cfg.custom.tempUnit === 'F' ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`;
       const loadTone = p => p >= 85 ? 'st-hot' : p >= 65 ? 'st-warn' : p >= 35 ? 'st-info' : 'st-cool';
       const tempTone = c => c >= 82 ? 'st-hot' : c >= 68 ? 'st-warn' : c >= 50 ? 'st-info' : 'st-cool';
       const setTone = (id, baseCls, tone) => { const el = document.getElementById(id); if (el) el.setAttribute('class', `${baseCls} ${tone}`); };
 
-      function drawSpark(id, arr, maxVal = 100) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const step = 120 / (arr.length - 1);
-        el.setAttribute('points', arr.map((v, i) => `${(i * step).toFixed(1)},${(18 - Math.min(1, Math.max(0, v / maxVal)) * 16).toFixed(1)}`).join(' '));
+      function drawSpark(id, arr, maxVal = 100, tone = 'st-info') {
+        const line = document.getElementById(id);
+        const area = document.getElementById(`${id}Area`);
+        const dot = document.getElementById(`${id}Dot`);
+        if (!line) return;
+        const ceil = Math.max(1, maxVal);
+        const step = 200 / (arr.length - 1);
+        const pts = arr.map((v, i) => {
+          const x = (i * step).toFixed(1);
+          const y = (30 - Math.min(1, Math.max(0, v / ceil)) * 27).toFixed(1);
+          return [x, y];
+        });
+        const poly = pts.map(p => `${p[0]},${p[1]}`).join(' ');
+        line.setAttribute('points', poly);
+        line.setAttribute('class', `spark-line ${tone}`);
+        if (area) {
+          area.setAttribute('points', `0,30 ${poly} 200,30`);
+          area.setAttribute('class', `spark-area ${tone}`);
+        }
+        if (dot) {
+          const last = pts[pts.length - 1];
+          dot.setAttribute('cx', last[0]);
+          dot.setAttribute('cy', last[1]);
+          dot.setAttribute('class', `spark-dot ${tone}`);
+        }
       }
 
       function goScreen(idx) {
@@ -745,22 +857,57 @@
       document.querySelectorAll('[data-tpreset]').forEach(b => b.addEventListener('click', () => { tmrRunning = false; clearInterval(tmrInt); tmrBase = parseInt(b.dataset.tpreset, 10) * 60; tmrSec = tmrBase; document.getElementById('tmrToggle').textContent = 'Start'; renderTmr(); }));
       document.getElementById('tmrReset').addEventListener('click', () => { tmrRunning = false; clearInterval(tmrInt); tmrSec = tmrBase; document.getElementById('tmrToggle').textContent = 'Start'; renderTmr(); });
 
-      // Task Manager: + Run process on laptop
-      document.getElementById('tmRunBtn').addEventListener('click', async () => {
-        const inp = document.getElementById('tmRunCmd');
-        const cmd = (inp.value || '').trim();
-        if (!cmd) return;
+      async function runLaptopCmd(cmd) {
+        const clean = (cmd || '').trim();
+        if (!clean) return;
         const st = document.getElementById('tmStatus');
-        st.textContent = `Starting ${cmd}...`;
+        st.textContent = `Starting ${clean}...`;
         try {
           const r = await fetch('http://127.0.0.1:7878/api/processes/run', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ command: cmd })
+            body: JSON.stringify({ command: clean })
           });
           const d = await r.json();
           st.textContent = d.message || (d.ok ? 'Started' : 'Error');
-          inp.value = '';
         } catch (_) { st.textContent = 'Host offline'; }
+      }
+      function renderProcList() {
+        const listEl = document.getElementById('procList');
+        if (!listEl || !latestProcs.length) return;
+        const q = tmFilterText.toLowerCase();
+        const filtered = latestProcs
+          .filter(p => !q || String(p.name).toLowerCase().includes(q) || String(p.pid).includes(q))
+          .slice()
+          .sort((a, b) => tmSortBy === 'ram' ? (b.ram_mb - a.ram_mb) : (b.cpu - a.cpu))
+          .slice(0, 16);
+        listEl.innerHTML = filtered.length
+          ? filtered.map(p => `<div class="proc-row"><span class="proc-name">${p.name}</span><span class="proc-pid">#${p.pid}</span><span class="${loadTone(p.cpu * 2)}">${p.cpu}%</span><span>${p.ram_mb}M</span><button class="end-btn" data-kill="${p.pid}">End</button></div>`).join('')
+          : '<div class="proc-row"><span class="proc-name">No matching process</span><span></span><span></span><span></span><span></span></div>';
+        listEl.querySelectorAll('[data-kill]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            fetch(`http://127.0.0.1:7878/api/processes/${btn.dataset.kill}/kill`, { method: 'POST' }).catch(() => {});
+            btn.textContent = '...';
+          });
+        });
+      }
+      document.getElementById('btnQuickTm').addEventListener('click', () => goScreen(1));
+      document.getElementById('tmRunBtn').addEventListener('click', () => {
+        const inp = document.getElementById('tmRunCmd');
+        runLaptopCmd(inp.value); inp.value = '';
+      });
+      document.querySelectorAll('[data-qrun]').forEach(b => b.addEventListener('click', () => runLaptopCmd(b.dataset.qrun)));
+      document.getElementById('tmFilter').addEventListener('input', e => { tmFilterText = e.target.value || ''; renderProcList(); });
+      document.getElementById('tmSortCpu').addEventListener('click', () => {
+        tmSortBy = 'cpu';
+        document.getElementById('tmSortCpu').classList.add('active');
+        document.getElementById('tmSortRam').classList.remove('active');
+        renderProcList();
+      });
+      document.getElementById('tmSortRam').addEventListener('click', () => {
+        tmSortBy = 'ram';
+        document.getElementById('tmSortRam').classList.add('active');
+        document.getElementById('tmSortCpu').classList.remove('active');
+        renderProcList();
       });
 
       // Focus Counter
@@ -777,8 +924,10 @@
         el.textContent = val;
         if (!cfg.custom.reduceMotion) {
           el.classList.remove('tick');
-          void el.offsetWidth;
-          el.classList.add('tick');
+          requestAnimationFrame(() => {
+            void el.offsetWidth;
+            el.classList.add('tick');
+          });
         }
       }
 
@@ -911,10 +1060,10 @@
 
         const cpuPct = Math.round(t.cpu_usage || 0), cpuT = t.cpu_temp_c || 0;
         const cpuLT = loadTone(cpuPct), cpuTT = tempTone(cpuT);
-        hist.cpu.push(cpuPct); hist.cpu.shift(); drawSpark('spCpu', hist.cpu, 100);
+        hist.cpu.push(cpuPct); hist.cpu.shift(); drawSpark('spCpu', hist.cpu, 100, cpuLT);
         document.getElementById('cpuHwName').textContent = t.cpu_model || 'Host CPU';
         document.getElementById('valCpu').textContent = `${cpuPct}%`;
-        setTone('valCpu', 'big-val', cpuLT); setTone('spCpu', 'spark-line', cpuLT);
+        setTone('valCpu', 'big-val', cpuLT);
         document.getElementById('badgeCpu').textContent = `${fmtTemp(cpuT)} · ${t.cpu_watts || 0}W`;
         setTone('badgeCpu', 'pill', cpuTT);
         document.getElementById('subCpu').textContent = `${t.cpu_freq_ghz || '--'} GHz`;
@@ -923,10 +1072,10 @@
 
         const gpuPct = Math.round(t.gpu_usage || 0), gpuT = t.gpu_temp_c || 0;
         const gpuLT = loadTone(gpuPct), gpuTT = tempTone(gpuT);
-        hist.gpu.push(gpuPct); hist.gpu.shift(); drawSpark('spGpu', hist.gpu, 100);
+        hist.gpu.push(gpuPct); hist.gpu.shift(); drawSpark('spGpu', hist.gpu, 100, gpuLT);
         document.getElementById('gpuHwName').textContent = t.gpu_model || 'Host GPU';
         document.getElementById('valGpu').textContent = `${gpuPct}%`;
-        setTone('valGpu', 'big-val', gpuLT); setTone('spGpu', 'spark-line', gpuLT);
+        setTone('valGpu', 'big-val', gpuLT);
         document.getElementById('badgeGpu').textContent = `${fmtTemp(gpuT)} · ${t.gpu_watts || 0}W`;
         setTone('badgeGpu', 'pill', gpuTT);
         document.getElementById('subGpu').textContent = `VRAM ${t.vram_used_gb ?? '--'} / ${t.vram_total_gb ?? '--'} GB`;
@@ -954,10 +1103,12 @@
           setTone('wDiskBar', 'bar-fill', loadTone(t.drives[0].used_pct));
         }
 
+        const netKbs = typeof t.net_down_kbs === 'number' ? t.net_down_kbs : Math.round((t.net_down_mbs || 0) * 1024);
         const netMbs = t.net_down_mbs || 0;
-        hist.net.push(netMbs); hist.net.shift(); drawSpark('spNet', hist.net, Math.max(5, ...hist.net));
+        hist.net.push(netKbs); hist.net.shift();
+        drawSpark('spNet', hist.net, Math.max(256, ...hist.net), 'st-info');
         document.getElementById('netIface').textContent = t.net_iface || 'Network';
-        document.getElementById('valNetDown').textContent = `↓ ${netMbs} MB/s`;
+        document.getElementById('valNetDown').textContent = netKbs >= 1024 ? `↓ ${netMbs} MB/s` : `↓ ${netKbs} KB/s`;
         document.getElementById('valNetUp').textContent = `↑ ${t.net_up_kbs ?? 0} KB/s`;
         document.getElementById('nvmeTemp').textContent = `NVMe ${fmtTemp(t.nvme_temp_c || 0)}`;
         setTone('nvmeTemp', '', tempTone(t.nvme_temp_c || 0));
@@ -983,15 +1134,9 @@
         document.getElementById('wUpTime').textContent = upStr;
 
         if (Array.isArray(t.processes) && t.processes.length) {
-          document.getElementById('procList').innerHTML = t.processes.slice(0, 8)
-            .map(p => `<div class="proc-row"><span class="proc-name">${p.name}</span><span class="proc-pid">#${p.pid}</span><span class="${loadTone(p.cpu * 2)}">${p.cpu}%</span><span>${p.ram_mb}M</span><button class="end-btn" data-kill="${p.pid}">End</button></div>`)
-            .join('');
-          document.querySelectorAll('[data-kill]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              fetch(`http://127.0.0.1:7878/api/processes/${btn.dataset.kill}/kill`, { method: 'POST' }).catch(() => {});
-              btn.textContent = '...';
-            });
-          });
+          latestProcs = t.processes;
+          if (t.proc_total) document.getElementById('tmStatus').textContent = `${t.proc_total} procs`;
+          renderProcList();
         }
       }
 

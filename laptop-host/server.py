@@ -126,6 +126,7 @@ class TelemetryCollector:
         "_cached_iface",
         "_cached_drives",
         "_cached_procs",
+        "_proc_total",
     )
 
     def __init__(self) -> None:
@@ -140,6 +141,7 @@ class TelemetryCollector:
         self._cached_iface = self._detect_net_iface()
         self._cached_drives: List[Dict[str, Any]] = []
         self._cached_procs: List[Dict[str, Any]] = []
+        self._proc_total = 0
 
     def _detect_cpu_model(self) -> str:
         sys_name = platform.system()
@@ -357,8 +359,9 @@ class TelemetryCollector:
                 )
             except Exception:
                 continue
-        procs.sort(key=lambda x: x["cpu"], reverse=True)
-        return procs[:10]
+        self._proc_total = len(procs)
+        procs.sort(key=lambda x: (x["cpu"], x["ram_mb"]), reverse=True)
+        return procs[:20]
 
     def collect(self) -> Dict[str, Any]:
         tick = self._tick
@@ -425,11 +428,11 @@ class TelemetryCollector:
         nvme_hotspot_c = round(nvme_temp_c + 9.0)
 
         # Rate-limit expensive calls to keep RAM & CPU ultra-low
-        if tick % 15 == 0:
+        if tick % 30 == 0:
             self._cached_iface = self._detect_net_iface()
-        if tick % 10 == 0 or not self._cached_drives:
+        if tick % 20 == 0 or not self._cached_drives:
             self._cached_drives = self._sample_drives(to_gb)
-        if tick % 3 == 0 or not self._cached_procs:
+        if tick % 4 == 0 or not self._cached_procs:
             self._cached_procs = self._sample_procs()
 
         now = time.monotonic()
@@ -439,7 +442,8 @@ class TelemetryCollector:
         tx_delta = max(0, cur_net.bytes_sent - self._last_net.bytes_sent)
         self._last_net = cur_net
         self._last_net_ts = now
-        net_down_mbs = round((rx_delta / dt) / 1048576.0, 1)
+        net_down_kbs = round((rx_delta / dt) / 1024.0)
+        net_down_mbs = round((rx_delta / dt) / 1048576.0, 2)
         net_up_kbs = round((tx_delta / dt) / 1024.0)
 
         return {
@@ -468,9 +472,11 @@ class TelemetryCollector:
             "nvme_temp_c": nvme_temp_c,
             "nvme_hotspot_c": nvme_hotspot_c,
             "drives": self._cached_drives,
+            "net_down_kbs": net_down_kbs,
             "net_down_mbs": net_down_mbs,
             "net_up_kbs": net_up_kbs,
             "uptime_sec": int(max(0, time.time() - psutil.boot_time())),
+            "proc_total": self._proc_total,
             "processes": self._cached_procs,
         }
 
@@ -794,9 +800,9 @@ async def broadcast_loop() -> None:
             if ws_clients:
                 await broadcast_json(latest_snapshot)
         ticks += 1
-        if ticks % 45 == 0:
+        if ticks % 90 == 0:
             trim_memory()
-        await asyncio.sleep(1.0)
+        await asyncio.sleep(0.5)
 
 
 def open_desktop_control_window(headless: bool) -> None:
