@@ -1,0 +1,81 @@
+name: Build AetherPulse EXE & APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    name: Build Windows Control Panel (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          pip install -r laptop-host/requirements.txt pyinstaller
+
+      - name: Build AetherPulseControl.exe
+        run: |
+          pyinstaller --noconfirm --onefile --name AetherPulseControl `
+            --add-data "laptop-host/control.html;." `
+            --add-data "laptop-host/index.html;." `
+            --add-data "laptop-host/manifest.json;." `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.loops `
+            --hidden-import uvicorn.loops.auto `
+            --hidden-import uvicorn.protocols `
+            --hidden-import uvicorn.protocols.http `
+            --hidden-import uvicorn.protocols.http.auto `
+            --hidden-import uvicorn.protocols.websockets `
+            --hidden-import uvicorn.protocols.websockets.auto `
+            --hidden-import uvicorn.lifespan `
+            --hidden-import uvicorn.lifespan.on `
+            laptop-host/server.py
+
+      - name: Upload AetherPulseControl.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherPulseControl-EXE
+          path: dist/AetherPulseControl.exe
+
+  build-apk:
+    name: Build Android App (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply custom app icon if present
+        run: |
+          if [ -f "custom_icon.png" ]; then
+            cp custom_icon.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk AetherPulse.apk
+
+      - name: Upload AetherPulse.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherPulse-APK
+          path: AetherPulse.apk
