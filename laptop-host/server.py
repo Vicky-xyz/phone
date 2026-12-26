@@ -28,6 +28,12 @@ if sys.stderr is None:
 
 _NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0) if platform.system() == "Windows" else 0
 _SUB_KW: Dict[str, Any] = {"creationflags": _NO_WIN} if _NO_WIN else {}
+_DETACH_FLAGS = (
+    getattr(subprocess, "DETACHED_PROCESS", 0)
+    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    | _NO_WIN
+) if platform.system() == "Windows" else 0
+_DETACH_KW: Dict[str, Any] = {"creationflags": _DETACH_FLAGS} if _DETACH_FLAGS else {}
 
 if getattr(sys, "frozen", False):
     BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
@@ -63,7 +69,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "radius": 12,
         "uiScale": 90,
         "clockModel": "flip",
-        "clockFont": "mono",
+        "clockFont": "condensed",
         "tempUnit": "C",
         "reduceMotion": False,
         "wallpaperData": "",
@@ -111,6 +117,7 @@ def save_config(cfg: Dict[str, Any]) -> None:
 
 
 current_config: Dict[str, Any] = load_config()
+previous_config: Dict[str, Any] = json.loads(json.dumps(current_config))
 
 
 class TelemetryCollector:
@@ -342,19 +349,32 @@ class TelemetryCollector:
 
     def _sample_procs(self) -> List[Dict[str, Any]]:
         cpus = max(1, psutil.cpu_count(logical=True) or 1)
+        total_ram = max(1, psutil.virtual_memory().total)
         procs: List[Dict[str, Any]] = []
-        for p in psutil.process_iter(["pid", "name", "cpu_percent", "memory_info"]):
+        for p in psutil.process_iter(
+            ["pid", "name", "cpu_percent", "memory_info", "num_threads", "status", "username", "exe"]
+        ):
             try:
                 info = p.info
                 mi = info.get("memory_info")
-                mem_mb = int((mi.rss if mi else 0) >> 20)
+                rss = mi.rss if mi else 0
+                mem_mb = int(rss >> 20)
+                ram_pct = round((rss / total_ram) * 100.0, 1)
                 p_cpu = round(float(info.get("cpu_percent") or 0.0) / cpus, 1)
+                raw_user = str(info.get("username") or "")
+                short_user = raw_user.split("\\")[-1][:18] if raw_user else "system"
+                raw_exe = str(info.get("exe") or info.get("name") or "process")
                 procs.append(
                     {
                         "pid": int(info["pid"]),
                         "name": str(info.get("name") or "process")[:28],
                         "cpu": p_cpu,
                         "ram_mb": mem_mb,
+                        "ram_pct": ram_pct,
+                        "threads": int(info.get("num_threads") or 0),
+                        "status": str(info.get("status") or "running").capitalize()[:10],
+                        "user": short_user,
+                        "exe": raw_exe[-56:],
                     }
                 )
             except Exception:
@@ -545,12 +565,30 @@ def restart_adb_service() -> Dict[str, Any]:
     try:
         subprocess.run(["adb", "kill-server"], capture_output=True, text=True, timeout=4, **_SUB_KW)
         time.sleep(0.4)
-        rs = subprocess.run(["adb", "start-server"], capture_output=True, text=True, timeout=6, **_SUB_KW)
-        logs.append(rs.stdout.strip() or rs.stderr.strip() or "adb server started")
+        # Start ADB detached so adb.exe stays running even if AetherPulseControl.exe closes
+        rs = subprocess.run(
+            ["adb", "start-server"], capture_output=True, text=True, timeout=6, **_DETACH_KW
+        )
+        logs.append(rs.stdout.strip() or rs.stderr.strip() or "adb server started (persistent)")
         conn = run_adb_reverse_and_launch()
         if conn.get("log"):
             logs.append(conn["log"])
         return {"ok": conn["ok"], "log": " | ".join(logs)}
+    except Exception as exc:
+        return {"ok": False, "log": str(exc)}
+
+
+def disconnect_adb_service() -> Dict[str, Any]:
+    try:
+        r = subprocess.run(
+            ["adb", "reverse", "--remove", f"tcp:{PORT}"],
+            capture_output=True,
+            text=True,
+            timeout=4,
+            **_SUB_KW,
+        )
+        msg = r.stdout.strip() or r.stderr.strip() or f"Removed reverse tcp:{PORT}"
+        return {"ok": True, "log": f"Disconnected ({msg})"}
     except Exception as exc:
         return {"ok": False, "log": str(exc)}
 
@@ -693,7 +731,7 @@ async def handle_ws(
 
 
 async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    global current_config
+    global current_config, previous_config
     req = await read_http_request(reader)
     if req is None:
         try:
@@ -722,11 +760,20 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             resp = json_resp(current_config)
         elif method == "POST" and path == "/api/config":
             payload = json.loads(body.decode("utf-8") or "{}")
+            previous_config = json.loads(json.dumps(current_config))
             for k, v in payload.items():
                 if k in ("custom", "allowed") and isinstance(v, dict):
                     current_config.setdefault(k, {}).update(v)
                 else:
                     current_config[k] = v
+            save_config(current_config)
+            await broadcast_json({"type": "config", "config": current_config})
+            resp = json_resp({"ok": True, "config": current_config})
+        elif method == "POST" and path == "/api/config/reverse":
+            current_config, previous_config = (
+                json.loads(json.dumps(previous_config)),
+                json.loads(json.dumps(current_config)),
+            )
             save_config(current_config)
             await broadcast_json({"type": "config", "config": current_config})
             resp = json_resp({"ok": True, "config": current_config})
@@ -744,6 +791,10 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
             resp = json_resp(res, "200 OK" if res["ok"] else "400 Bad Request")
         elif method == "POST" and path == "/api/adb/restart":
             res = await asyncio.to_thread(restart_adb_service)
+            resp = json_resp(res, "200 OK" if res["ok"] else "400 Bad Request")
+        elif method == "POST" and path == "/api/adb/disconnect":
+            await broadcast_json({"type": "command", "action": "disconnect"})
+            res = await asyncio.to_thread(disconnect_adb_service)
             resp = json_resp(res, "200 OK" if res["ok"] else "400 Bad Request")
         elif method == "GET" and path == "/api/telemetry":
             if latest_snapshot is None:

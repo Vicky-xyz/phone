@@ -37,9 +37,9 @@
       --notch-right: 0px;
       --notch-top: 0px;
       --notch-bottom: 0px;
-      --font-sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --font-clock: var(--font-mono);
+      --font-sans: 'Bahnschrift', 'Segoe UI Variable Display', 'Inter', 'Roboto', system-ui, sans-serif;
+      --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+      --font-clock: 'Bahnschrift', 'Roboto Condensed', 'DIN Alternate', 'Arial Narrow', sans-serif;
     }
 
     html[data-theme="warm-stone"] {
@@ -448,12 +448,12 @@
     .tm-chip.active { background: var(--accent-soft); color: var(--accent); }
     .proc-head {
       display: grid;
-      grid-template-columns: 1fr 52px 50px 58px 52px;
-      gap: 5px;
+      grid-template-columns: 1fr 48px 46px 54px 54px 48px;
+      gap: 4px;
       padding: 2px 8px;
       margin-top: 4px;
       font-family: var(--font-mono);
-      font-size: 9px;
+      font-size: 8.5px;
       color: var(--muted);
       text-transform: uppercase;
       flex-shrink: 0;
@@ -461,16 +461,35 @@
     .proc-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; margin-top: 2px; }
     .proc-row {
       display: grid;
-      grid-template-columns: 1fr 52px 50px 58px 52px;
-      gap: 5px;
+      grid-template-columns: 1fr 48px 46px 54px 54px 48px;
+      gap: 4px;
       align-items: center;
-      padding: 6px 8px;
+      padding: 5px 8px;
       background: var(--track);
       border-radius: 7px;
       font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-size: 10px;
       min-height: 30px;
+      cursor: pointer;
     }
+    .proc-row.selected { background: var(--accent-soft); }
+    .tm-detail {
+      display: none;
+      margin-top: 5px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--track);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tm-detail.show { display: flex; }
+    .tm-detail-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .tm-detail-path { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .proc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
     .proc-pid { color: var(--muted); font-size: 9.5px; }
     .end-btn {
@@ -677,9 +696,16 @@
             <button class="tm-chip" data-qrun="calc">Calc</button>
             <button class="tm-chip" data-qrun="explorer">Files</button>
           </div>
-          <div class="proc-head"><span>App</span><span>PID</span><span>CPU</span><span>RAM</span><span style="text-align:center;">Action</span></div>
+          <div class="proc-head"><span>App</span><span>PID</span><span>CPU</span><span>RAM</span><span>State</span><span style="text-align:center;">End</span></div>
           <div class="proc-list" id="procList">
-            <div class="proc-row"><span class="proc-name">Waiting for laptop host...</span><span class="proc-pid">--</span><span>--%</span><span>-- MB</span><span></span></div>
+            <div class="proc-row"><span class="proc-name">Waiting for laptop host...</span><span class="proc-pid">--</span><span>--%</span><span>--M</span><span>--</span><span></span></div>
+          </div>
+          <div class="tm-detail" id="tmDetail">
+            <div class="tm-detail-meta">
+              <div class="tm-detail-path" id="tmDetPath">--</div>
+              <div id="tmDetInfo">Tap any process to inspect threads, user &amp; path</div>
+            </div>
+            <button class="end-btn" id="tmDetKill">End Task</button>
           </div>
         </div>
       </div>
@@ -770,16 +796,17 @@
         showSeconds: true,
         allowed: { clock: true, dayProgress: true, cpu: true, gpu: true, ram: true, net: true, screens: [0, 1, 2, 3] },
         custom: {
-          customAccent: '', radius: 12, uiScale: 100, clockModel: 'flip', clockFont: 'mono',
+          customAccent: '', radius: 12, uiScale: 100, clockModel: 'flip', clockFont: 'condensed',
           tempUnit: 'C', reduceMotion: false,
           wallpaperData: '', wallpaperDim: 45, wallpaperBlur: 0, wallpaperZoom: 100, wallpaperFit: 'cover', wallpaperPosX: 50, wallpaperPosY: 50
         }
       };
 
       const FONT_MAP = {
-        mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-        sans: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
-        serif: 'Georgia, Cambria, Times New Roman, serif'
+        condensed: "'Bahnschrift', 'Roboto Condensed', 'DIN Alternate', 'Arial Narrow', sans-serif",
+        mono: "'Cascadia Code', 'JetBrains Mono', ui-monospace, Consolas, monospace",
+        sans: "'Segoe UI Variable Display', 'Inter', 'Roboto', system-ui, sans-serif",
+        serif: "Georgia, Cambria, 'Times New Roman', serif"
       };
 
       const HIST_LEN = 40;
@@ -871,24 +898,51 @@
           st.textContent = d.message || (d.ok ? 'Started' : 'Error');
         } catch (_) { st.textContent = 'Host offline'; }
       }
+      let selectedPid = null;
+      function updateDetailBar() {
+        const det = document.getElementById('tmDetail');
+        if (!det) return;
+        const p = latestProcs.find(x => x.pid === selectedPid);
+        if (!p) { det.classList.remove('show'); return; }
+        det.classList.add('show');
+        document.getElementById('tmDetPath').textContent = `${p.name} (#${p.pid}) · ${p.exe || p.name}`;
+        document.getElementById('tmDetInfo').textContent = `User: ${p.user || 'sys'} · Threads: ${p.threads ?? '--'} · RAM: ${p.ram_mb} MB (${p.ram_pct ?? '--'}%) · ${p.status || 'Running'}`;
+        document.getElementById('tmDetKill').dataset.kill = String(p.pid);
+      }
+      document.getElementById('tmDetKill').addEventListener('click', e => {
+        const pid = e.target.dataset.kill;
+        if (!pid) return;
+        fetch(`http://127.0.0.1:7878/api/processes/${pid}/kill`, { method: 'POST' }).catch(() => {});
+        e.target.textContent = '...';
+        setTimeout(() => { e.target.textContent = 'End Task'; }, 1200);
+      });
       function renderProcList() {
         const listEl = document.getElementById('procList');
         if (!listEl || !latestProcs.length) return;
         const q = tmFilterText.toLowerCase();
         const filtered = latestProcs
-          .filter(p => !q || String(p.name).toLowerCase().includes(q) || String(p.pid).includes(q))
+          .filter(p => !q || String(p.name).toLowerCase().includes(q) || String(p.pid).includes(q) || String(p.user || '').toLowerCase().includes(q))
           .slice()
           .sort((a, b) => tmSortBy === 'ram' ? (b.ram_mb - a.ram_mb) : (b.cpu - a.cpu))
           .slice(0, 16);
         listEl.innerHTML = filtered.length
-          ? filtered.map(p => `<div class="proc-row"><span class="proc-name">${p.name}</span><span class="proc-pid">#${p.pid}</span><span class="${loadTone(p.cpu * 2)}">${p.cpu}%</span><span>${p.ram_mb}M</span><button class="end-btn" data-kill="${p.pid}">End</button></div>`).join('')
-          : '<div class="proc-row"><span class="proc-name">No matching process</span><span></span><span></span><span></span><span></span></div>';
+          ? filtered.map(p => `<div class="proc-row ${p.pid === selectedPid ? 'selected' : ''}" data-pid="${p.pid}"><span class="proc-name">${p.name}</span><span class="proc-pid">#${p.pid}</span><span class="${loadTone(p.cpu * 2)}">${p.cpu}%</span><span>${p.ram_mb}M</span><span class="proc-pid">${p.status || 'Run'}</span><button class="end-btn" data-kill="${p.pid}">End</button></div>`).join('')
+          : '<div class="proc-row"><span class="proc-name">No matching process</span><span></span><span></span><span></span><span></span><span></span></div>';
+        listEl.querySelectorAll('.proc-row[data-pid]').forEach(row => {
+          row.addEventListener('click', () => {
+            selectedPid = parseInt(row.dataset.pid, 10);
+            renderProcList();
+            updateDetailBar();
+          });
+        });
         listEl.querySelectorAll('[data-kill]').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', ev => {
+            ev.stopPropagation();
             fetch(`http://127.0.0.1:7878/api/processes/${btn.dataset.kill}/kill`, { method: 'POST' }).catch(() => {});
             btn.textContent = '...';
           });
         });
+        updateDetailBar();
       }
       document.getElementById('btnQuickTm').addEventListener('click', () => goScreen(1));
       document.getElementById('tmRunBtn').addEventListener('click', () => {
@@ -946,7 +1000,7 @@
         const sc = Math.max(65, Math.min(125, cfg.custom.uiScale || 100));
         root.style.setProperty('--ui-scale', (sc / 100).toFixed(2));
         root.style.setProperty('--radius', `${cfg.custom.radius ?? 12}px`);
-        root.style.setProperty('--font-clock', FONT_MAP[cfg.custom.clockFont] || FONT_MAP.mono);
+        root.style.setProperty('--font-clock', FONT_MAP[cfg.custom.clockFont] || FONT_MAP.condensed);
 
         // Wallpaper Blur + Resize + Fit + Position + Dim
         root.style.setProperty('--wp-dim', ((cfg.custom.wallpaperDim ?? 45) / 100).toFixed(2));
@@ -1146,6 +1200,12 @@
         else if (msg.type === 'command') {
           if (msg.action === 'goto_slide' && typeof msg.slide === 'number') goScreen(Math.min(3, Math.max(0, msg.slide)));
           else if (msg.action === 'reload') location.reload();
+          else if (msg.action === 'disconnect') {
+            manualDisconnect = true;
+            if (activeWs) { try { activeWs.close(); } catch (_) {} }
+            document.getElementById('connDot').classList.remove('live');
+            document.getElementById('connText').textContent = 'Disconnected';
+          }
         } else if (msg.type === 'telemetry' || typeof msg.cpu_usage === 'number') applyTelemetry(msg);
       }
 
@@ -1158,16 +1218,27 @@
       };
       window.addEventListener('message', ev => { if (ev && ev.data) handleMsg(ev.data); });
 
+      let activeWs = null;
+      let manualDisconnect = false;
+      document.getElementById('connDot').addEventListener('click', () => {
+        if (manualDisconnect) { manualDisconnect = false; document.getElementById('connText').textContent = 'Connecting...'; connectWS(); }
+      });
       function connectWS() {
+        if (manualDisconnect) return;
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         const url = (location.protocol === 'http:' || location.protocol === 'https:') && location.host
           ? `${proto}//${location.host}/ws` : 'ws://127.0.0.1:7878/ws';
         try {
           const ws = new WebSocket(url);
+          activeWs = ws;
           ws.onmessage = ev => { try { handleMsg(JSON.parse(ev.data)); } catch (_) {} };
-          ws.onclose = () => { document.getElementById('connDot').classList.remove('live'); document.getElementById('connText').textContent = 'Offline'; setTimeout(connectWS, 3000); };
+          ws.onclose = () => {
+            document.getElementById('connDot').classList.remove('live');
+            document.getElementById('connText').textContent = manualDisconnect ? 'Disconnected' : 'Offline';
+            if (!manualDisconnect) setTimeout(connectWS, 3000);
+          };
           ws.onerror = () => { try { ws.close(); } catch (_) {} };
-        } catch (_) { setTimeout(connectWS, 5000); }
+        } catch (_) { if (!manualDisconnect) setTimeout(connectWS, 5000); }
       }
 
       applyConfig(cfg);

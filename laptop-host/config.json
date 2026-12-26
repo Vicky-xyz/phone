@@ -1,0 +1,37 @@
+{
+  "theme": "twilight",
+  "is24h": true,
+  "showSeconds": true,
+  "showAnalog": false,
+  "refreshMs": 1000,
+  "allowed": {
+    "clock": true,
+    "dayProgress": true,
+    "cpu": true,
+    "gpu": true,
+    "ram": true,
+    "net": true,
+    "screens": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "custom": {
+    "customAccent": "",
+    "radius": 12,
+    "uiScale": 90,
+    "clockModel": "flip",
+    "clockFont": "condensed",
+    "tempUnit": "C",
+    "reduceMotion": false,
+    "wallpaperData": "",
+    "wallpaperDim": 45,
+    "wallpaperBlur": 0,
+    "wallpaperZoom": 100,
+    "wallpaperFit": "cover",
+    "wallpaperPosX": 50,
+    "wallpaperPosY": 50
+  }
+}
