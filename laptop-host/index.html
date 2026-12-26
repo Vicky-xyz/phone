@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="twilight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aether Pulse — Plain Borderless Display</title>
+  <style>
+    :root {
+      /* Soft Neutral Stone Theme with Merged Neutral Typography */
+      --bg: #1c1b19;
+      --panel: var(--bg);
+      --tile: var(--bg);
+      --track: #272522;
+      --split-line: rgba(214, 210, 203, 0.14);
+      --text: #d6d2cb;
+      --muted: #8e8a82;
+      --accent: #b5aea3;
+      --accent-fg: #1c1b19;
+      --accent-soft: rgba(181, 174, 163, 0.15);
+      --c-cool: #95a89c;
+      --c-info: #9ca7b0;
+      --c-warn: #c4ab86;
+      --c-hot: #c28e88;
+      --c-cool-bg: rgba(149, 168, 156, 0.14);
+      --c-info-bg: rgba(156, 167, 176, 0.14);
+      --c-warn-bg: rgba(196, 171, 134, 0.15);
+      --c-hot-bg: rgba(194, 142, 136, 0.15);
+      --radius: 12px;
+      --ui-scale: 1;
+      --dur: 120ms;
+      --wp-dim: 0.45;
+      --wp-blur: 0px;
+      --wp-zoom: 1;
+      --wp-fit: cover;
+      --wp-pos: 50% 50%;
+      --font-sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-clock: var(--font-mono);
+    }
+
+    html[data-theme="warm-stone"] {
+      --bg: #e8e5df; --panel: var(--bg); --tile: var(--bg); --track: #dcd7ce; --split-line: rgba(61, 58, 53, 0.14);
+      --text: #3d3a35; --muted: #78736a; --accent: #6e675e; --accent-fg: #f3f1ec; --accent-soft: rgba(110, 103, 94, 0.13);
+      --c-cool: #516b5d; --c-info: #566875; --c-warn: #8a6f49; --c-hot: #8f5953;
+      --c-cool-bg: rgba(81, 107, 93, 0.11); --c-info-bg: rgba(86, 104, 117, 0.11);
+      --c-warn-bg: rgba(138, 111, 73, 0.12); --c-hot-bg: rgba(143, 89, 83, 0.12);
+    }
+    html[data-theme="cool-slate"] {
+      --bg: #e4e6e8; --panel: var(--bg); --tile: var(--bg); --track: #d6d9dc; --split-line: rgba(52, 56, 61, 0.14);
+      --text: #34383d; --muted: #6c7178; --accent: #5e646b; --accent-fg: #f2f3f5; --accent-soft: rgba(94, 100, 107, 0.13);
+      --c-cool: #4e685d; --c-info: #516575; --c-warn: #856d4a; --c-hot: #8c5854;
+      --c-cool-bg: rgba(78, 104, 93, 0.11); --c-info-bg: rgba(81, 101, 117, 0.11);
+      --c-warn-bg: rgba(133, 109, 74, 0.12); --c-hot-bg: rgba(140, 88, 84, 0.12);
+    }
+    html[data-theme="charcoal-onyx"] {
+      --bg: #141414; --panel: var(--bg); --tile: var(--bg); --track: #202020; --split-line: rgba(204, 204, 204, 0.14);
+      --text: #cccccc; --muted: #828282; --accent: #a6a6a6; --accent-fg: #141414; --accent-soft: rgba(166, 166, 166, 0.15);
+      --c-cool: #8fa397; --c-info: #93a1ab; --c-warn: #bfa680; --c-hot: #bd8884;
+    }
+    html.reduce-motion * { transition: none !important; animation: none !important; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; border: 0; box-shadow: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Customizable Wallpaper Layer (Blur + Resize + Position + Dim) */
+    .wp-wrap {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+    }
+    .wp-wrap.active { opacity: 1; }
+    .wp-layer {
+      position: absolute;
+      inset: -16px;
+      background-size: var(--wp-fit);
+      background-position: var(--wp-pos);
+      background-repeat: no-repeat;
+      filter: blur(var(--wp-blur));
+      transform: scale(var(--wp-zoom));
+      transform-origin: center;
+    }
+    .wp-dim {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, var(--wp-dim));
+    }
+
+    /* When wallpaper is active, soften panel alpha slightly so wallpaper shows cleanly without blur cost */
+    html.has-wallpaper {
+      --panel: transparent;
+      --tile: transparent;
+      --track: rgba(255, 255, 255, 0.12);
+    }
+    html.has-wallpaper[data-theme="warm-stone"],
+    html.has-wallpaper[data-theme="cool-slate"] {
+      --panel: transparent;
+      --tile: transparent;
+      --track: rgba(0, 0, 0, 0.10);
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: calc(100% / var(--ui-scale));
+      height: calc(100% / var(--ui-scale));
+      transform: scale(var(--ui-scale));
+      transform-origin: top left;
+      display: flex;
+      flex-direction: column;
+      padding: 6px;
+      gap: 6px;
+    }
+
+    .screen { display: none; flex: 1; min-height: 0; width: 100%; }
+    .screen.active { display: flex; }
+
+    /* Screen 0: Overview */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 0.88fr 1.42fr;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+    .overview-grid.clock-hidden { grid-template-columns: 1fr; }
+
+    .panel {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .conn-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--c-warn-bg);
+      color: var(--c-warn);
+    }
+    .conn-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-warn); display: inline-block; }
+    .conn-badge.live { background: var(--c-cool-bg); color: var(--c-cool); }
+    .conn-badge.live i { background: var(--c-cool); }
+
+    .seg {
+      display: inline-flex;
+      background: var(--track);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      appearance: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--accent-soft); color: var(--accent); }
+
+    /* Clock Panel & Lightweight Flip Clock */
+    .clock-panel { justify-content: space-between; gap: 6px; }
+    .clk-mode { display: none; flex: 1; flex-direction: column; justify-content: center; gap: 6px; min-height: 0; }
+    .clk-mode.active { display: flex; }
+
+    .clock-time {
+      font-family: var(--font-clock);
+      font-size: clamp(2.1rem, 6vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .clock-sec { font-size: 0.48em; color: var(--accent); margin-left: 2px; }
+    .clock-ampm { font-size: 0.3em; color: var(--muted); margin-left: 4px; font-weight: 600; }
+    .clock-date { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+    /* Lightweight Flat Flip Clock */
+    .flip-row {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+    .flip-row.active { display: flex; }
+    .clock-time.hidden-clk { display: none; }
+
+    .flip-tile {
+      position: relative;
+      background: var(--tile);
+      border-radius: 9px;
+      min-width: 56px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-clock);
+      font-size: 2.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      overflow: hidden;
+    }
+    .flip-tile::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 1.5px;
+      background: var(--split-line);
+    }
+    .flip-tile.sec {
+      min-width: 42px;
+      height: 50px;
+      font-size: 1.35rem;
+      color: var(--accent);
+    }
+    .flip-tile.tick {
+      animation: flipTick 160ms ease-out;
+    }
+    @keyframes flipTick {
+      0% { transform: scaleY(0.86); opacity: 0.72; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+    .flip-colon {
+      font-family: var(--font-clock);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .focus-flip .flip-tile { min-width: 108px; height: 120px; font-size: 4.1rem; border-radius: 14px; }
+    .focus-flip .flip-tile.sec { min-width: 72px; height: 84px; font-size: 2.3rem; }
+
+    .mini-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mbtn {
+      appearance: none;
+      background: var(--tile);
+      color: var(--text);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .mbtn.accent { background: var(--accent-soft); color: var(--accent); }
+
+    .day-prog {
+      background: var(--tile);
+      border-radius: calc(var(--radius) - 3px);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .day-prog-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+
+    /* Hardware 2x2 Grid */
+    .hw-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+      margin-top: 6px;
+    }
+    .card {
+      background: var(--tile);
+      border-radius: calc(var(--radius) - 2px);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .card-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; }
+    .hw-name { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .big-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .big-val { font-family: var(--font-mono); font-size: clamp(1.2rem, 2.7vw, 1.75rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--track);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .spark-svg { width: 100%; height: 18px; display: block; overflow: visible; }
+    .spark-line { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    .bar-track { width: 100%; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--accent); transition: width var(--dur) linear; }
+    .sub-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; gap: 6px; }
+
+    /* High-Contrast Semantic Indicators */
+    .st-cool { color: var(--c-cool) !important; }
+    .st-info { color: var(--c-info) !important; }
+    .st-warn { color: var(--c-warn) !important; }
+    .st-hot  { color: var(--c-hot) !important; }
+    .pill.st-cool { background: var(--c-cool-bg) !important; color: var(--c-cool) !important; }
+    .pill.st-info { background: var(--c-info-bg) !important; color: var(--c-info) !important; }
+    .pill.st-warn { background: var(--c-warn-bg) !important; color: var(--c-warn) !important; }
+    .pill.st-hot  { background: var(--c-hot-bg) !important;  color: var(--c-hot) !important; }
+    .spark-line.st-cool { stroke: var(--c-cool) !important; }
+    .spark-line.st-info { stroke: var(--c-info) !important; }
+    .spark-line.st-warn { stroke: var(--c-warn) !important; }
+    .spark-line.st-hot  { stroke: var(--c-hot) !important; }
+    .bar-fill.st-cool { background: var(--c-cool) !important; }
+    .bar-fill.st-info { background: var(--c-info) !important; }
+    .bar-fill.st-warn { background: var(--c-warn) !important; }
+    .bar-fill.st-hot  { background: var(--c-hot) !important; }
+
+    #valNetDown { color: var(--c-info); }
+    #valNetUp { background: var(--c-cool-bg); color: var(--c-cool); }
+
+    .mem-list { display: flex; flex-direction: column; gap: 4px; flex: 1; justify-content: center; }
+    .mem-item { display: flex; flex-direction: column; gap: 2px; }
+    .mem-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; }
+    .mem-row span { color: var(--muted); }
+    .drives-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 2px; }
+    .drive-chip {
+      background: var(--track);
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .drive-chip strong { color: var(--c-info); }
+    .drive-chip.st-warn strong { color: var(--c-warn); }
+    .drive-chip.st-hot strong { color: var(--c-hot); }
+
+    /* Screen 1: Task Manager + Thermals */
+    .tm-grid { display: grid; grid-template-columns: 0.78fr 1.42fr; gap: 6px; width: 100%; height: 100%; }
+    .therm-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; flex: 1; min-height: 0; margin-top: 6px; }
+    .tm-toolbar {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+    .tm-input {
+      flex: 1;
+      background: var(--track);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      outline: none;
+    }
+    .proc-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; margin-top: 6px; }
+    .proc-row {
+      display: grid;
+      grid-template-columns: 1fr 48px 46px 56px 40px;
+      gap: 5px;
+      align-items: center;
+      padding: 5px 8px;
+      background: var(--tile);
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .proc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .proc-pid { color: var(--muted); font-size: 9.5px; }
+    .end-btn {
+      appearance: none;
+      background: var(--c-hot-bg);
+      color: var(--c-hot);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    /* Screen 2: Widgets */
+    .widgets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+    }
+    .task-item { display: flex; align-items: center; gap: 6px; font-size: 10.5px; cursor: pointer; }
+    .task-item input:checked + span { text-decoration: line-through; color: var(--muted); }
+    .world-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; }
+
+    /* Screen 3: Focus Clock */
+    .focus-wrap { width: 100%; height: 100%; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+    .focus-time { font-family: var(--font-clock); font-size: clamp(3.6rem, 13vw, 6.8rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+    .focus-meta { display: inline-flex; gap: 12px; padding: 5px 14px; border-radius: 999px; background: var(--tile); font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+    /* Bottom Navigation */
+    .tab-bar { display: flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; height: 24px; }
+    .tab-btn {
+      appearance: none;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: var(--accent-fg); }
+    .exe-hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wp-wrap" id="wpWrap">
+    <div class="wp-layer" id="wpLayer"></div>
+    <div class="wp-dim" id="wpDim"></div>
+  </div>
+
+  <div class="app" id="appRoot">
+    <!-- SCREEN 0: OVERVIEW -->
+    <section class="screen active" data-screen="0">
+      <div class="overview-grid" id="overviewGrid">
+        <div class="panel clock-panel" id="panelClock">
+          <div class="panel-top">
+            <div class="seg" role="tablist">
+              <button class="active" data-cmode="clock">Clock</button>
+              <button data-cmode="sw">Watch</button>
+              <button data-cmode="tmr">Timer</button>
+            </div>
+            <span class="conn-badge" id="connDot"><i></i><span id="connText">Offline</span></span>
+          </div>
+
+          <div class="clk-mode active" id="mode-clock">
+            <div class="clock-time" id="digClockMain">
+              <span id="clkHM">00:00</span><span class="clock-sec" id="clkSec">:00</span><span class="clock-ampm" id="clkAmPm"></span>
+            </div>
+            <div class="flip-row active" id="flipClockMain">
+              <div class="flip-tile" id="flH">00</div>
+              <span class="flip-colon">:</span>
+              <div class="flip-tile" id="flM">00</div>
+              <span class="flip-colon" id="flSecCol">:</span>
+              <div class="flip-tile sec" id="flS">00</div>
+              <span class="clock-ampm" id="flAmPm"></span>
+            </div>
+            <div class="clock-date" id="clkDate">--</div>
+          </div>
+
+          <div class="clk-mode" id="mode-sw">
+            <div class="clock-time" style="font-size:clamp(1.8rem,5vw,2.7rem);" id="swVal">00:00.0</div>
+            <div class="mini-btns">
+              <button class="mbtn accent" id="swToggle">Start</button>
+              <button class="mbtn" id="swReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="clk-mode" id="mode-tmr">
+            <div class="clock-time" style="font-size:clamp(1.8rem,5vw,2.7rem);" id="tmrVal">25:00</div>
+            <div class="mini-btns">
+              <button class="mbtn accent" id="tmrToggle">Start</button>
+              <button class="mbtn" data-tpreset="25">25m</button>
+              <button class="mbtn" data-tpreset="10">10m</button>
+              <button class="mbtn" id="tmrReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="day-prog" id="cardDayProgress">
+            <div class="day-prog-row"><span>Day Progress</span><strong id="dayPct">0%</strong></div>
+            <div class="bar-track"><div class="bar-fill st-info" id="dayBar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-top">
+            <span class="kicker">Live Hardware</span>
+            <span id="hostMeta" style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">Waiting for Host</span>
+          </div>
+          <div class="hw-grid">
+            <div class="card" id="cardCpu">
+              <div class="card-head"><span class="card-lbl">Processor</span><span class="hw-name" id="cpuHwName">Host CPU</span></div>
+              <div class="big-row"><span class="big-val" id="valCpu">--%</span><span class="pill" id="badgeCpu">--°C · --W</span></div>
+              <svg class="spark-svg" viewBox="0 0 120 20" preserveAspectRatio="none"><polyline class="spark-line" id="spCpu" points="0,18 120,18" /></svg>
+              <div class="sub-row"><span id="subCpu">-- GHz</span><span id="hotCpu">HS --°C</span></div>
+            </div>
+
+            <div class="card" id="cardGpu">
+              <div class="card-head"><span class="card-lbl">Graphics</span><span class="hw-name" id="gpuHwName">Host GPU</span></div>
+              <div class="big-row"><span class="big-val" id="valGpu">--%</span><span class="pill" id="badgeGpu">--°C · --W</span></div>
+              <svg class="spark-svg" viewBox="0 0 120 20" preserveAspectRatio="none"><polyline class="spark-line" id="spGpu" points="0,18 120,18" /></svg>
+              <div class="sub-row"><span id="subGpu">VRAM -- / -- GB</span><span id="hotGpu">HS --°C</span></div>
+            </div>
+
+            <div class="card" id="cardRam">
+              <div class="card-head"><span class="card-lbl">Memory</span><span class="hw-name" id="memUptime">Up --</span></div>
+              <div class="mem-list">
+                <div class="mem-item">
+                  <div class="mem-row"><span>RAM</span><strong id="valRam">-- / -- GB</strong></div>
+                  <div class="bar-track"><div class="bar-fill st-cool" id="barRam"></div></div>
+                </div>
+                <div class="mem-item">
+                  <div class="mem-row"><span>SWAP</span><strong id="valSwap">-- / -- GB</strong></div>
+                  <div class="bar-track"><div class="bar-fill st-warn" id="barSwap"></div></div>
+                </div>
+                <div class="drives-row" id="driveRow">
+                  <div class="drive-chip"><span>C:</span><strong>--%</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="cardNet">
+              <div class="card-head"><span class="card-lbl">Network</span><span class="hw-name" id="netIface">Adapter</span></div>
+              <div class="big-row">
+                <span class="big-val" id="valNetDown" style="font-size:clamp(1.05rem,2.3vw,1.45rem);">↓ 0.0 MB/s</span>
+                <span class="pill" id="valNetUp">↑ 0 KB/s</span>
+              </div>
+              <svg class="spark-svg" viewBox="0 0 120 20" preserveAspectRatio="none"><polyline class="spark-line st-info" id="spNet" points="0,18 120,18" /></svg>
+              <div class="sub-row"><span>ADB USB Link</span><span id="nvmeTemp">NVMe --°C</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 1: TASK MANAGER & THERMALS -->
+    <section class="screen" data-screen="1">
+      <div class="tm-grid">
+        <div class="panel">
+          <div class="panel-top"><span class="kicker">Thermals</span><span id="thermUnitLbl" class="pill">°C</span></div>
+          <div class="therm-cards">
+            <div class="card"><span class="card-lbl">CPU</span><span class="big-val" id="tCpu">--°</span><span class="sub-row" id="tCpuHs">HS --°</span></div>
+            <div class="card"><span class="card-lbl">GPU</span><span class="big-val" id="tGpu">--°</span><span class="sub-row" id="tGpuHs">HS --°</span></div>
+            <div class="card"><span class="card-lbl">RAM/VRM</span><span class="big-val" id="tRam">--°</span><span class="sub-row" id="tVrm">VRM --°</span></div>
+            <div class="card"><span class="card-lbl">NVMe</span><span class="big-val" id="tNvme">--°</span><span class="sub-row" id="tNvmeHs">HS --°</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-top">
+            <span class="kicker">Task Manager</span>
+            <span id="tmStatus" style="font-family:var(--font-mono);font-size:9.5px;color:var(--muted);">Top Processes</span>
+          </div>
+          <div class="tm-toolbar">
+            <input class="tm-input" id="tmRunCmd" type="text" placeholder="Run app on laptop (e.g. notepad, calc)" />
+            <button class="mbtn accent" id="tmRunBtn">+ Run</button>
+          </div>
+          <div class="proc-list" id="procList">
+            <div class="proc-row"><span class="proc-name">Waiting for laptop host...</span><span class="proc-pid">--</span><span>--%</span><span>-- MB</span><span></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: WIDGETS -->
+    <section class="screen" data-screen="2">
+      <div class="widgets-grid">
+        <div class="panel" style="justify-content:space-between;">
+          <span class="kicker">Focus Counter</span>
+          <div class="big-row">
+            <span class="big-val" id="wFocusVal">0</span>
+            <div class="mini-btns">
+              <button class="mbtn" id="wFocusDec">−</button>
+              <button class="mbtn accent" id="wFocusInc">+</button>
+            </div>
+          </div>
+          <span class="sub-row"><span>Sessions</span><span id="wFocusReset" style="cursor:pointer;color:var(--accent);">Reset</span></span>
+        </div>
+
+        <div class="panel" style="gap:6px;">
+          <span class="kicker">World Clocks</span>
+          <div class="world-row"><span>India (IST)</span><strong id="wcIST">--:--</strong></div>
+          <div class="world-row"><span>UTC</span><strong id="wcUTC">--:--</strong></div>
+          <div class="world-row"><span>New York</span><strong id="wcNY">--:--</strong></div>
+          <div class="world-row"><span>Tokyo</span><strong id="wcTYO">--:--</strong></div>
+        </div>
+
+        <div class="panel" style="gap:5px;">
+          <span class="kicker">Quick Tasks</span>
+          <label class="task-item"><input type="checkbox" /> <span>Review daily build</span></label>
+          <label class="task-item"><input type="checkbox" /> <span>Check thermals under load</span></label>
+          <label class="task-item"><input type="checkbox" /> <span>Sync workspace backup</span></label>
+        </div>
+
+        <div class="panel" style="justify-content:space-between;">
+          <span class="kicker">System Power</span>
+          <div class="big-row"><span class="big-val" id="wPower">-- W</span><span class="pill st-info">Est. Draw</span></div>
+          <span class="sub-row"><span id="wCpuW">CPU --W</span><span id="wGpuW">GPU --W</span></span>
+        </div>
+
+        <div class="panel" style="justify-content:space-between;">
+          <span class="kicker">Storage Health</span>
+          <div class="big-row"><span class="big-val" id="wDiskPct">--%</span><span class="pill" id="wDiskLbl">Main</span></div>
+          <div class="bar-track"><div class="bar-fill st-cool" id="wDiskBar"></div></div>
+        </div>
+
+        <div class="panel" style="justify-content:space-between;">
+          <span class="kicker">Host Link</span>
+          <div class="big-row"><span class="big-val st-cool" id="wHostState" style="font-size:1.15rem;">Standby</span><span class="pill">ADB :7878</span></div>
+          <span class="sub-row"><span id="wHostName">Local PC</span><span id="wUpTime">Up --</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: FOCUS CLOCK -->
+    <section class="screen" data-screen="3">
+      <div class="panel focus-wrap">
+        <div class="focus-time" id="digClockFocus"><span id="fHM">00:00</span><span class="clock-sec" id="fSec">:00</span><span class="clock-ampm" id="fAmPm"></span></div>
+        <div class="flip-row focus-flip active" id="flipClockFocus">
+          <div class="flip-tile" id="ffH">00</div>
+          <span class="flip-colon">:</span>
+          <div class="flip-tile" id="ffM">00</div>
+          <span class="flip-colon" id="ffSecCol">:</span>
+          <div class="flip-tile sec" id="ffS">00</div>
+          <span class="clock-ampm" id="ffAmPm"></span>
+        </div>
+        <div class="clock-date" id="fDate" style="font-size:15px;">--</div>
+        <div class="focus-meta">
+          <span id="fCpu">CPU --%</span><span>·</span><span id="fGpu">GPU --%</span><span>·</span><span id="fRam">RAM -- GB</span>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tab-bar" id="tabBar" aria-label="Screens">
+      <button class="tab-btn active" data-goto="0">Overview</button>
+      <button class="tab-btn" data-goto="1">Task Manager</button>
+      <button class="tab-btn" data-goto="2">Widgets</button>
+      <button class="tab-btn" data-goto="3">Focus Clock</button>
+    </nav>
+  </div>
+
+  <script>
+    (() => {
+      const cfg = {
+        theme: 'twilight',
+        is24h: true,
+        showSeconds: true,
+        allowed: { clock: true, dayProgress: true, cpu: true, gpu: true, ram: true, net: true, screens: [0, 1, 2, 3] },
+        custom: {
+          customAccent: '', radius: 12, uiScale: 100, clockModel: 'flip', clockFont: 'mono',
+          tempUnit: 'C', reduceMotion: false,
+          wallpaperData: '', wallpaperDim: 45, wallpaperBlur: 0, wallpaperZoom: 100, wallpaperFit: 'cover', wallpaperPosX: 50, wallpaperPosY: 50
+        }
+      };
+
+      const FONT_MAP = {
+        mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        sans: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+        serif: 'Georgia, Cambria, Times New Roman, serif'
+      };
+
+      const hist = { cpu: Array(16).fill(0), gpu: Array(16).fill(0), net: Array(16).fill(0) };
+      const fmtTemp = c => cfg.custom.tempUnit === 'F' ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`;
+      const loadTone = p => p >= 85 ? 'st-hot' : p >= 65 ? 'st-warn' : p >= 35 ? 'st-info' : 'st-cool';
+      const tempTone = c => c >= 82 ? 'st-hot' : c >= 68 ? 'st-warn' : c >= 50 ? 'st-info' : 'st-cool';
+      const setTone = (id, baseCls, tone) => { const el = document.getElementById(id); if (el) el.setAttribute('class', `${baseCls} ${tone}`); };
+
+      function drawSpark(id, arr, maxVal = 100) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const step = 120 / (arr.length - 1);
+        el.setAttribute('points', arr.map((v, i) => `${(i * step).toFixed(1)},${(18 - Math.min(1, Math.max(0, v / maxVal)) * 16).toFixed(1)}`).join(' '));
+      }
+
+      function goScreen(idx) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', parseInt(s.dataset.screen, 10) === idx));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.goto, 10) === idx));
+      }
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => goScreen(parseInt(btn.dataset.goto, 10))));
+
+      document.querySelectorAll('[data-cmode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-cmode]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.clk-mode').forEach(m => m.classList.remove('active'));
+          const t = document.getElementById(`mode-${btn.dataset.cmode}`);
+          if (t) t.classList.add('active');
+        });
+      });
+
+      // Stopwatch
+      let swRunning = false, swMs = 0, swInt = null;
+      const renderSw = () => {
+        document.getElementById('swVal').textContent = `${String(Math.floor(swMs / 60000)).padStart(2, '0')}:${String(Math.floor((swMs % 60000) / 1000)).padStart(2, '0')}.${Math.floor((swMs % 1000) / 100)}`;
+      };
+      document.getElementById('swToggle').addEventListener('click', e => {
+        swRunning = !swRunning; e.target.textContent = swRunning ? 'Pause' : 'Start';
+        if (swRunning) swInt = setInterval(() => { swMs += 100; renderSw(); }, 100); else clearInterval(swInt);
+      });
+      document.getElementById('swReset').addEventListener('click', () => { swRunning = false; clearInterval(swInt); swMs = 0; document.getElementById('swToggle').textContent = 'Start'; renderSw(); });
+
+      // Focus Timer
+      let tmrRunning = false, tmrSec = 1500, tmrBase = 1500, tmrInt = null;
+      const renderTmr = () => { document.getElementById('tmrVal').textContent = `${String(Math.floor(tmrSec / 60)).padStart(2, '0')}:${String(tmrSec % 60).padStart(2, '0')}`; };
+      document.getElementById('tmrToggle').addEventListener('click', e => {
+        tmrRunning = !tmrRunning; e.target.textContent = tmrRunning ? 'Pause' : 'Start';
+        if (tmrRunning) tmrInt = setInterval(() => { if (tmrSec > 0) { tmrSec--; renderTmr(); } else { tmrRunning = false; clearInterval(tmrInt); e.target.textContent = 'Start'; } }, 1000);
+        else clearInterval(tmrInt);
+      });
+      document.querySelectorAll('[data-tpreset]').forEach(b => b.addEventListener('click', () => { tmrRunning = false; clearInterval(tmrInt); tmrBase = parseInt(b.dataset.tpreset, 10) * 60; tmrSec = tmrBase; document.getElementById('tmrToggle').textContent = 'Start'; renderTmr(); }));
+      document.getElementById('tmrReset').addEventListener('click', () => { tmrRunning = false; clearInterval(tmrInt); tmrSec = tmrBase; document.getElementById('tmrToggle').textContent = 'Start'; renderTmr(); });
+
+      // Task Manager: + Run process on laptop
+      document.getElementById('tmRunBtn').addEventListener('click', async () => {
+        const inp = document.getElementById('tmRunCmd');
+        const cmd = (inp.value || '').trim();
+        if (!cmd) return;
+        const st = document.getElementById('tmStatus');
+        st.textContent = `Starting ${cmd}...`;
+        try {
+          const r = await fetch('http://127.0.0.1:7878/api/processes/run', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command: cmd })
+          });
+          const d = await r.json();
+          st.textContent = d.message || (d.ok ? 'Started' : 'Error');
+          inp.value = '';
+        } catch (_) { st.textContent = 'Host offline'; }
+      });
+
+      // Focus Counter
+      let focusCount = parseInt(localStorage.getItem('ap_focus_cnt') || '0', 10) || 0;
+      const syncFocus = () => { document.getElementById('wFocusVal').textContent = String(focusCount); localStorage.setItem('ap_focus_cnt', String(focusCount)); };
+      document.getElementById('wFocusInc').addEventListener('click', () => { focusCount++; syncFocus(); });
+      document.getElementById('wFocusDec').addEventListener('click', () => { focusCount = Math.max(0, focusCount - 1); syncFocus(); });
+      document.getElementById('wFocusReset').addEventListener('click', () => { focusCount = 0; syncFocus(); });
+      syncFocus();
+
+      function setFlipTile(id, val) {
+        const el = document.getElementById(id);
+        if (!el || el.textContent === val) return;
+        el.textContent = val;
+        if (!cfg.custom.reduceMotion) {
+          el.classList.remove('tick');
+          void el.offsetWidth;
+          el.classList.add('tick');
+        }
+      }
+
+      function applyConfig(rc) {
+        if (!rc || typeof rc !== 'object') return;
+        if (typeof rc.theme === 'string') cfg.theme = rc.theme;
+        if (typeof rc.is24h === 'boolean') cfg.is24h = rc.is24h;
+        if (typeof rc.showSeconds === 'boolean') cfg.showSeconds = rc.showSeconds;
+        if (rc.allowed && typeof rc.allowed === 'object') Object.assign(cfg.allowed, rc.allowed);
+        if (rc.custom && typeof rc.custom === 'object') Object.assign(cfg.custom, rc.custom);
+
+        const root = document.documentElement;
+        root.setAttribute('data-theme', cfg.theme || 'twilight');
+        root.classList.toggle('reduce-motion', !!cfg.custom.reduceMotion);
+
+        const sc = Math.max(65, Math.min(125, cfg.custom.uiScale || 100));
+        root.style.setProperty('--ui-scale', (sc / 100).toFixed(2));
+        root.style.setProperty('--radius', `${cfg.custom.radius ?? 12}px`);
+        root.style.setProperty('--font-clock', FONT_MAP[cfg.custom.clockFont] || FONT_MAP.mono);
+
+        // Wallpaper Blur + Resize + Fit + Position + Dim
+        root.style.setProperty('--wp-dim', ((cfg.custom.wallpaperDim ?? 45) / 100).toFixed(2));
+        root.style.setProperty('--wp-blur', `${cfg.custom.wallpaperBlur ?? 0}px`);
+        root.style.setProperty('--wp-zoom', ((cfg.custom.wallpaperZoom ?? 100) / 100).toFixed(2));
+        root.style.setProperty('--wp-fit', cfg.custom.wallpaperFit || 'cover');
+        root.style.setProperty('--wp-pos', `${cfg.custom.wallpaperPosX ?? 50}% ${cfg.custom.wallpaperPosY ?? 50}%`);
+
+        if (cfg.custom.customAccent) {
+          root.style.setProperty('--accent', cfg.custom.customAccent);
+          root.style.setProperty('--accent-soft', `${cfg.custom.customAccent}26`);
+        } else {
+          root.style.removeProperty('--accent');
+          root.style.removeProperty('--accent-soft');
+        }
+
+        const wpWrap = document.getElementById('wpWrap');
+        const wpLayer = document.getElementById('wpLayer');
+        if (cfg.custom.wallpaperData) {
+          wpLayer.style.backgroundImage = `url("${cfg.custom.wallpaperData}")`;
+          wpWrap.classList.add('active');
+          root.classList.add('has-wallpaper');
+        } else {
+          wpLayer.style.backgroundImage = '';
+          wpWrap.classList.remove('active');
+          root.classList.remove('has-wallpaper');
+        }
+
+        // Flip vs Digital Clock toggle
+        const isFlip = (cfg.custom.clockModel || 'flip') === 'flip';
+        document.getElementById('flipClockMain').classList.toggle('active', isFlip);
+        document.getElementById('digClockMain').classList.toggle('hidden-clk', isFlip);
+        document.getElementById('flipClockFocus').classList.toggle('active', isFlip);
+        document.getElementById('digClockFocus').classList.toggle('hidden-clk', isFlip);
+        document.getElementById('flS').classList.toggle('exe-hidden', !cfg.showSeconds);
+        document.getElementById('flSecCol').classList.toggle('exe-hidden', !cfg.showSeconds);
+        document.getElementById('ffS').classList.toggle('exe-hidden', !cfg.showSeconds);
+        document.getElementById('ffSecCol').classList.toggle('exe-hidden', !cfg.showSeconds);
+
+        // Enforce EXE Allowed Permissions
+        const a = cfg.allowed;
+        const setVis = (id, show) => { const el = document.getElementById(id); if (el) el.classList.toggle('exe-hidden', show === false); };
+        setVis('panelClock', a.clock !== false);
+        document.getElementById('overviewGrid').classList.toggle('clock-hidden', a.clock === false);
+        setVis('cardDayProgress', a.dayProgress !== false);
+        setVis('cardCpu', a.cpu !== false);
+        setVis('cardGpu', a.gpu !== false);
+        setVis('cardRam', a.ram !== false);
+        setVis('cardNet', a.net !== false);
+
+        const allowedScrs = Array.isArray(a.screens) ? a.screens.filter(x => x >= 0 && x <= 3) : [0, 1, 2, 3];
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('exe-hidden', !allowedScrs.includes(parseInt(btn.dataset.goto, 10)));
+        });
+        const curActive = document.querySelector('.screen.active');
+        const curIdx = curActive ? parseInt(curActive.dataset.screen, 10) : 0;
+        if (allowedScrs.length && !allowedScrs.includes(curIdx)) goScreen(allowedScrs[0]);
+
+        document.getElementById('thermUnitLbl').textContent = cfg.custom.tempUnit === 'F' ? '°F' : '°C';
+        tickClock();
+      }
+
+      function fmtZone(tz) {
+        try { return new Date().toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: !cfg.is24h }); }
+        catch (_) { return '--:--'; }
+      }
+
+      function tickClock() {
+        const now = new Date();
+        let h = now.getHours();
+        const m = String(now.getMinutes()).padStart(2, '0');
+        const s = String(now.getSeconds()).padStart(2, '0');
+        let ampm = '';
+        if (!cfg.is24h) { ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; }
+        const hStr = String(h).padStart(2, '0');
+        const hm = `${hStr}:${m}`;
+        const secStr = cfg.showSeconds ? `:${s}` : '';
+        const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+        // Digital
+        document.getElementById('clkHM').textContent = hm;
+        document.getElementById('clkSec').textContent = secStr;
+        document.getElementById('clkAmPm').textContent = ampm;
+        document.getElementById('clkDate').textContent = dateStr;
+        document.getElementById('fHM').textContent = hm;
+        document.getElementById('fSec').textContent = secStr;
+        document.getElementById('fAmPm').textContent = ampm;
+        document.getElementById('fDate').textContent = dateStr;
+
+        // Flip Tiles
+        setFlipTile('flH', hStr); setFlipTile('flM', m); setFlipTile('flS', s);
+        setFlipTile('ffH', hStr); setFlipTile('ffM', m); setFlipTile('ffS', s);
+        document.getElementById('flAmPm').textContent = ampm;
+        document.getElementById('ffAmPm').textContent = ampm;
+
+        const pct = Math.round(((now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400) * 100);
+        document.getElementById('dayPct').textContent = `${pct}%`;
+        document.getElementById('dayBar').style.width = `${pct}%`;
+
+        document.getElementById('wcIST').textContent = fmtZone('Asia/Kolkata');
+        document.getElementById('wcUTC').textContent = fmtZone('UTC');
+        document.getElementById('wcNY').textContent = fmtZone('America/New_York');
+        document.getElementById('wcTYO').textContent = fmtZone('Asia/Tokyo');
+      }
+
+      function applyTelemetry(t) {
+        if (!t || typeof t !== 'object') return;
+        document.getElementById('connDot').classList.add('live');
+        document.getElementById('connText').textContent = 'ADB Live';
+        document.getElementById('hostMeta').textContent = t.hostname || 'Laptop Host';
+
+        const cpuPct = Math.round(t.cpu_usage || 0), cpuT = t.cpu_temp_c || 0;
+        const cpuLT = loadTone(cpuPct), cpuTT = tempTone(cpuT);
+        hist.cpu.push(cpuPct); hist.cpu.shift(); drawSpark('spCpu', hist.cpu, 100);
+        document.getElementById('cpuHwName').textContent = t.cpu_model || 'Host CPU';
+        document.getElementById('valCpu').textContent = `${cpuPct}%`;
+        setTone('valCpu', 'big-val', cpuLT); setTone('spCpu', 'spark-line', cpuLT);
+        document.getElementById('badgeCpu').textContent = `${fmtTemp(cpuT)} · ${t.cpu_watts || 0}W`;
+        setTone('badgeCpu', 'pill', cpuTT);
+        document.getElementById('subCpu').textContent = `${t.cpu_freq_ghz || '--'} GHz`;
+        document.getElementById('hotCpu').textContent = `HS ${fmtTemp(t.cpu_hotspot_c || 0)}`;
+        setTone('hotCpu', '', tempTone(t.cpu_hotspot_c || 0));
+
+        const gpuPct = Math.round(t.gpu_usage || 0), gpuT = t.gpu_temp_c || 0;
+        const gpuLT = loadTone(gpuPct), gpuTT = tempTone(gpuT);
+        hist.gpu.push(gpuPct); hist.gpu.shift(); drawSpark('spGpu', hist.gpu, 100);
+        document.getElementById('gpuHwName').textContent = t.gpu_model || 'Host GPU';
+        document.getElementById('valGpu').textContent = `${gpuPct}%`;
+        setTone('valGpu', 'big-val', gpuLT); setTone('spGpu', 'spark-line', gpuLT);
+        document.getElementById('badgeGpu').textContent = `${fmtTemp(gpuT)} · ${t.gpu_watts || 0}W`;
+        setTone('badgeGpu', 'pill', gpuTT);
+        document.getElementById('subGpu').textContent = `VRAM ${t.vram_used_gb ?? '--'} / ${t.vram_total_gb ?? '--'} GB`;
+        document.getElementById('hotGpu').textContent = `HS ${fmtTemp(t.gpu_hotspot_c || 0)}`;
+        setTone('hotGpu', '', tempTone(t.gpu_hotspot_c || 0));
+
+        const ramPct = t.ram_total_gb ? Math.min(100, Math.round((t.ram_used_gb / t.ram_total_gb) * 100)) : 0;
+        const swPct = t.swap_total_gb ? Math.min(100, Math.round((t.swap_used_gb / t.swap_total_gb) * 100)) : 0;
+        document.getElementById('valRam').textContent = `${t.ram_used_gb ?? '--'} / ${t.ram_total_gb ?? '--'} GB (${ramPct}%)`;
+        document.getElementById('barRam').style.width = `${ramPct}%`; setTone('barRam', 'bar-fill', loadTone(ramPct));
+        document.getElementById('valSwap').textContent = `${t.swap_used_gb ?? '--'} / ${t.swap_total_gb ?? '--'} GB`;
+        document.getElementById('barSwap').style.width = `${swPct}%`; setTone('barSwap', 'bar-fill', loadTone(swPct));
+
+        const up = t.uptime_sec || 0;
+        const upStr = `Up ${Math.floor(up / 86400)}d ${Math.floor((up % 86400) / 3600)}h`;
+        document.getElementById('memUptime').textContent = upStr;
+
+        if (Array.isArray(t.drives) && t.drives.length) {
+          document.getElementById('driveRow').innerHTML = t.drives.slice(0, 3)
+            .map(d => `<div class="drive-chip ${d.used_pct >= 88 ? 'st-hot' : d.used_pct >= 75 ? 'st-warn' : ''}"><span>${d.label}</span><strong>${d.used_pct}%</strong></div>`)
+            .join('');
+          document.getElementById('wDiskPct').textContent = `${t.drives[0].used_pct}%`;
+          document.getElementById('wDiskLbl').textContent = `${t.drives[0].label} (${t.drives[0].used_gb}/${t.drives[0].total_gb}G)`;
+          document.getElementById('wDiskBar').style.width = `${t.drives[0].used_pct}%`;
+          setTone('wDiskBar', 'bar-fill', loadTone(t.drives[0].used_pct));
+        }
+
+        const netMbs = t.net_down_mbs || 0;
+        hist.net.push(netMbs); hist.net.shift(); drawSpark('spNet', hist.net, Math.max(5, ...hist.net));
+        document.getElementById('netIface').textContent = t.net_iface || 'Network';
+        document.getElementById('valNetDown').textContent = `↓ ${netMbs} MB/s`;
+        document.getElementById('valNetUp').textContent = `↑ ${t.net_up_kbs ?? 0} KB/s`;
+        document.getElementById('nvmeTemp').textContent = `NVMe ${fmtTemp(t.nvme_temp_c || 0)}`;
+        setTone('nvmeTemp', '', tempTone(t.nvme_temp_c || 0));
+
+        // Thermals
+        document.getElementById('tCpu').textContent = fmtTemp(cpuT); setTone('tCpu', 'big-val', cpuTT);
+        document.getElementById('tCpuHs').textContent = `HS ${fmtTemp(t.cpu_hotspot_c || 0)}`;
+        document.getElementById('tGpu').textContent = fmtTemp(gpuT); setTone('tGpu', 'big-val', gpuTT);
+        document.getElementById('tGpuHs').textContent = `HS ${fmtTemp(t.gpu_hotspot_c || 0)}`;
+        document.getElementById('tRam').textContent = fmtTemp(t.ram_temp_c || 0); setTone('tRam', 'big-val', tempTone(t.ram_temp_c || 0));
+        document.getElementById('tVrm').textContent = `VRM ${fmtTemp(t.vrm_hotspot_c || 0)}`;
+        document.getElementById('tNvme').textContent = fmtTemp(t.nvme_temp_c || 0); setTone('tNvme', 'big-val', tempTone(t.nvme_temp_c || 0));
+        document.getElementById('tNvmeHs').textContent = `HS ${fmtTemp(t.nvme_hotspot_c || 0)}`;
+
+        document.getElementById('fCpu').textContent = `CPU ${cpuPct}%`;
+        document.getElementById('fGpu').textContent = `GPU ${gpuPct}%`;
+        document.getElementById('fRam').textContent = `RAM ${t.ram_used_gb ?? '--'} GB`;
+        document.getElementById('wPower').textContent = `${(t.cpu_watts || 0) + (t.gpu_watts || 0)} W`;
+        document.getElementById('wCpuW').textContent = `CPU ${t.cpu_watts || 0}W`;
+        document.getElementById('wGpuW').textContent = `GPU ${t.gpu_watts || 0}W`;
+        document.getElementById('wHostState').textContent = 'Connected';
+        document.getElementById('wHostName').textContent = t.hostname || 'Laptop';
+        document.getElementById('wUpTime').textContent = upStr;
+
+        if (Array.isArray(t.processes) && t.processes.length) {
+          document.getElementById('procList').innerHTML = t.processes.slice(0, 8)
+            .map(p => `<div class="proc-row"><span class="proc-name">${p.name}</span><span class="proc-pid">#${p.pid}</span><span class="${loadTone(p.cpu * 2)}">${p.cpu}%</span><span>${p.ram_mb}M</span><button class="end-btn" data-kill="${p.pid}">End</button></div>`)
+            .join('');
+          document.querySelectorAll('[data-kill]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              fetch(`http://127.0.0.1:7878/api/processes/${btn.dataset.kill}/kill`, { method: 'POST' }).catch(() => {});
+              btn.textContent = '...';
+            });
+          });
+        }
+      }
+
+      function handleMsg(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'config' && msg.config) applyConfig(msg.config);
+        else if (msg.type === 'command') {
+          if (msg.action === 'goto_slide' && typeof msg.slide === 'number') goScreen(Math.min(3, Math.max(0, msg.slide)));
+          else if (msg.action === 'reload') location.reload();
+        } else if (msg.type === 'telemetry' || typeof msg.cpu_usage === 'number') applyTelemetry(msg);
+      }
+
+      window.addEventListener('message', ev => { if (ev && ev.data) handleMsg(ev.data); });
+
+      function connectWS() {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = (location.protocol === 'http:' || location.protocol === 'https:') && location.host
+          ? `${proto}//${location.host}/ws` : 'ws://127.0.0.1:7878/ws';
+        try {
+          const ws = new WebSocket(url);
+          ws.onmessage = ev => { try { handleMsg(JSON.parse(ev.data)); } catch (_) {} };
+          ws.onclose = () => { document.getElementById('connDot').classList.remove('live'); document.getElementById('connText').textContent = 'Offline'; setTimeout(connectWS, 3000); };
+          ws.onerror = () => { try { ws.close(); } catch (_) {} };
+        } catch (_) { setTimeout(connectWS, 5000); }
+      }
+
+      applyConfig(cfg);
+      setInterval(tickClock, 1000);
+      connectWS();
+    })();
+  </script>
+</body>
+</html>

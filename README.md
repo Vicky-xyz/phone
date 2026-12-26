@@ -1,14 +1,17 @@
-# PhoneBox Windows installer (built by GitHub Actions)
+# Aether Pulse Android APK + Python Laptop Host
 
-Packages the official PhoneBox release (https://github.com/ersinkoc/phonebox) into one
-`PhoneBox-Setup-<version>.exe`: the Windows agent, the phone APK, desktop and Start-menu
-shortcuts, optional start with Windows, and an optional step that installs the APK on a
-connected phone.
+## Get Installable APK (Zero Android Studio Install)
+1. Upload this folder to a GitHub repository (`main` branch).
+2. Open **Actions** tab -> wait ~90s for **Build Android APK** workflow.
+3. Download **AetherPulse-APK** artifact -> unzip -> install `AetherPulse.apk` on Android phone.
 
-## Use
-1. Push this repo to your own GitHub account.
-2. Actions tab -> build-installer -> Run workflow. Leave "tag" empty for the latest PhoneBox
-   release, or enter a tag (for example the version your phone already has).
-3. Download `PhoneBox-Setup-<version>.exe` from the repo's Releases page (or the run's artifacts).
+## Connect to Laptop (ADB USB)
+```bash
+cd laptop-host
+pip install -r requirements.txt
+adb reverse tcp:7878 tcp:7878
+python server.py
+```
+(Windows shortcut: double-click `laptop-host/start_adb.bat`)
 
-The installer is not code-signed, so Windows SmartScreen may warn: More info -> Run anyway.
+Open **Aether Pulse** app on phone — auto-connects to `ws://127.0.0.1:7878/ws` in fullscreen landscape with Wake Lock. For Wi-Fi, set `ws://<laptop-ip>:7878/ws` in **Settings -> Monitor & Layout -> Laptop Host**.

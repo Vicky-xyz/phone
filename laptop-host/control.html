@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether Pulse Control Center (.exe)</title>
+  <style>
+    :root {
+      --bg: #1c1b19;
+      --sidebar: #22211e;
+      --card: #282724;
+      --ctrl: #312f2b;
+      --ctrl-hover: #3b3934;
+      --text: #d6d2cb;
+      --muted: #8e8a82;
+      --accent: #b5aea3;
+      --ok: #95a89c;
+      --warn: #c4ab86;
+      --hot: #c28e88;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; border: 0; box-shadow: none; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 375px 1fr;
+    }
+    .sidebar {
+      background: var(--sidebar);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .sb-head {
+      padding: 12px 14px;
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-title { font-size: 13.5px; font-weight: 700; }
+    .sb-sub { font-size: 11px; color: var(--muted); }
+    .pill {
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(149, 168, 156, 0.16);
+      color: var(--ok);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill.offline { background: rgba(196, 171, 134, 0.16); color: var(--warn); }
+
+    .sb-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .check-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; font-size: 11.5px; }
+    .chk-item {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--ctrl); padding: 5px 8px; border-radius: 7px; cursor: pointer;
+    }
+    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    button, select, input[type="text"] {
+      appearance: none;
+      background: var(--ctrl);
+      color: var(--text);
+      font-size: 11.5px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      outline: none;
+    }
+    input[type="text"] { cursor: text; font-family: ui-monospace, monospace; }
+    button:hover, select:hover { background: var(--ctrl-hover); }
+    button.active { background: var(--accent); color: #1c1b19; font-weight: 600; }
+    button.primary { background: rgba(149, 168, 156, 0.2); color: var(--ok); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="color"] { width: 26px; height: 20px; background: none; cursor: pointer; }
+    .val { font-family: ui-monospace, monospace; color: var(--accent); font-size: 11px; }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .live-strip { width: min(840px, 100%); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat-box { background: var(--card); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-family: ui-monospace, monospace; font-size: 14.5px; font-weight: 700; }
+    .stat-sub { font-size: 10px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .stage-top { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+    .preview-frame {
+      width: min(840px, calc(100vw - 415px));
+      min-width: 480px;
+      aspect-ratio: 19 / 9;
+      min-height: 240px;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--card);
+    }
+    .preview-frame iframe { width: 100%; height: 100%; border-radius: 12px; background: #15171a; display: block; }
+    .status-log { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); background: var(--bg); padding: 5px 8px; border-radius: 7px; }
+    @media (max-width: 920px) {
+      body { grid-template-columns: 1fr; overflow-y: auto; height: auto; }
+      .sidebar { height: auto; }
+      .preview-frame { width: 100%; min-width: 0; }
+      .live-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sb-head">
+      <div>
+        <div class="sb-title">Aether Pulse Control (.exe)</div>
+        <div class="sb-sub">Plain Borderless UI · ADB Sync</div>
+      </div>
+      <span class="pill offline" id="adbPill">ADB: Checking...</span>
+    </div>
+
+    <div class="sb-body">
+      <div class="card">
+        <div class="card-title"><span>ADB USB Connection</span><span id="clientCount" class="val">0 live</span></div>
+        <div class="btn-grid">
+          <button class="primary" id="btnAdbConnect">Connect ADB + Launch</button>
+          <button id="btnReloadPhone">Reload APK</button>
+        </div>
+        <div class="status-log" id="adbLog">adb reverse tcp:7878 tcp:7878</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Allowed on Phone APK</div>
+        <div class="check-grid">
+          <label class="chk-item"><input type="checkbox" id="allowClock" checked /> Clock Panel</label>
+          <label class="chk-item"><input type="checkbox" id="allowDayProg" checked /> Day Progress</label>
+          <label class="chk-item"><input type="checkbox" id="allowCpu" checked /> Processor</label>
+          <label class="chk-item"><input type="checkbox" id="allowGpu" checked /> Graphics</label>
+          <label class="chk-item"><input type="checkbox" id="allowRam" checked /> Memory &amp; Drives</label>
+          <label class="chk-item"><input type="checkbox" id="allowNet" checked /> Network</label>
+        </div>
+        <div class="card-title" style="margin-top:3px;">Allowed Screens</div>
+        <div class="check-grid">
+          <label class="chk-item"><input type="checkbox" class="allow-scr" data-scr="0" checked /> Overview</label>
+          <label class="chk-item"><input type="checkbox" class="allow-scr" data-scr="1" checked /> Task Manager</label>
+          <label class="chk-item"><input type="checkbox" class="allow-scr" data-scr="2" checked /> Widgets</label>
+          <label class="chk-item"><input type="checkbox" class="allow-scr" data-scr="3" checked /> Focus Clock</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Jump Phone Screen</div>
+        <div class="btn-grid">
+          <button data-slide="0" class="active">Overview</button>
+          <button data-slide="1">Task Manager</button>
+          <button data-slide="2">Widgets</button>
+          <button data-slide="3">Focus Clock</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Theme &amp; Accent</div>
+        <div class="btn-grid">
+          <button data-theme="twilight" class="active">Neutral Dark</button>
+          <button data-theme="warm-stone">Warm Neutral</button>
+          <button data-theme="cool-slate">Cool Neutral</button>
+          <button data-theme="charcoal-onyx">Graphite</button>
+        </div>
+        <div class="row">
+          <span>Accent</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button data-accent="#b5aea3" style="width:18px;height:18px;padding:0;border-radius:50%;background:#b5aea3;"></button>
+            <button data-accent="#95a89c" style="width:18px;height:18px;padding:0;border-radius:50%;background:#95a89c;"></button>
+            <button data-accent="#9ca7b0" style="width:18px;height:18px;padding:0;border-radius:50%;background:#9ca7b0;"></button>
+            <button data-accent="#c4ab86" style="width:18px;height:18px;padding:0;border-radius:50%;background:#c4ab86;"></button>
+            <input type="color" id="inpAccent" value="#b5aea3" />
+            <button id="btnResetAccent">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Flip Time &amp; Layout</div>
+        <div class="row">
+          <span>Clock Style</span>
+          <select id="selClockModel">
+            <option value="flip">Flip Clock</option>
+            <option value="digital">Digital Clock</option>
+          </select>
+        </div>
+        <div class="row">
+          <span>Clock Font</span>
+          <select id="selClockFont">
+            <option value="mono">Monospace</option>
+            <option value="sans">Sans-Serif</option>
+            <option value="serif">Serif</option>
+          </select>
+        </div>
+        <div class="row">
+          <span>Format &amp; Temp</span>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;">
+            <label><input type="checkbox" id="chk24h" checked /> 24H</label>
+            <label><input type="checkbox" id="chkSec" checked /> Sec</label>
+            <select id="selTemp" style="padding:3px 6px;"><option value="C">°C</option><option value="F">°F</option></select>
+          </div>
+        </div>
+        <div>
+          <div class="row"><span>Phone UI Scale</span><span class="val" id="vScale">90%</span></div>
+          <input type="range" id="rngScale" min="65" max="125" step="5" value="90" />
+        </div>
+        <div>
+          <div class="row"><span>Corner Radius</span><span class="val" id="vRad">12px</span></div>
+          <input type="range" id="rngRad" min="4" max="20" step="2" value="12" />
+        </div>
+        <div class="row">
+          <span>Zero Transitions (Instant)</span>
+          <input type="checkbox" id="chkMotion" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Wallpaper (Blur &amp; Resize)</div>
+        <div class="btn-row">
+          <input type="file" id="inpWall" accept="image/*" style="font-size:11px;max-width:215px;" />
+          <button id="btnClearWall">Clear</button>
+        </div>
+        <div class="row">
+          <span>Resize Mode</span>
+          <select id="selWpFit">
+            <option value="cover">Cover (Fill)</option>
+            <option value="contain">Contain (Fit)</option>
+            <option value="100% 100%">Stretch</option>
+          </select>
+        </div>
+        <div>
+          <div class="row"><span>Wallpaper Resize / Zoom</span><span class="val" id="vWpZoom">100%</span></div>
+          <input type="range" id="rngWpZoom" min="100" max="220" step="5" value="100" />
+        </div>
+        <div>
+          <div class="row"><span>Wallpaper Blur</span><span class="val" id="vWpBlur">0px</span></div>
+          <input type="range" id="rngWpBlur" min="0" max="24" step="1" value="0" />
+        </div>
+        <div>
+          <div class="row"><span>Position X / Y</span><span class="val" id="vWpPos">50% / 50%</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <input type="range" id="rngWpX" min="0" max="100" step="2" value="50" />
+            <input type="range" id="rngWpY" min="0" max="100" step="2" value="50" />
+          </div>
+        </div>
+        <div>
+          <div class="row"><span>Wallpaper Dim</span><span class="val" id="vDim">45%</span></div>
+          <input type="range" id="rngDim" min="0" max="80" step="5" value="45" />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="live-strip">
+      <div class="stat-box"><span class="stat-lbl">Processor</span><span class="stat-val" id="stCpu">--%</span><span class="stat-sub" id="stCpuName">Host CPU</span></div>
+      <div class="stat-box"><span class="stat-lbl">Graphics</span><span class="stat-val" id="stGpu">--%</span><span class="stat-sub" id="stGpuName">Host GPU</span></div>
+      <div class="stat-box"><span class="stat-lbl">Memory</span><span class="stat-val" id="stRam">-- / -- GB</span><span class="stat-sub" id="stHost">Local PC</span></div>
+      <div class="stat-box"><span class="stat-lbl">Network</span><span class="stat-val" id="stNet">↓ -- MB/s</span><span class="stat-sub" id="stIface">Active Adapter</span></div>
+    </div>
+
+    <div class="stage-top">
+      <span>Live Phone APK Preview (Plain Borderless · Flip Clock · Task Manager)</span>
+      <span>·</span>
+      <span id="syncState">Ready</span>
+    </div>
+    <div class="preview-frame">
+      <iframe id="phonePreview" title="Live Phone APK Preview"></iframe>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      let cfg = {
+        theme: 'twilight', is24h: true, showSeconds: true,
+        allowed: { clock: true, dayProgress: true, cpu: true, gpu: true, ram: true, net: true, screens: [0, 1, 2, 3] },
+        custom: {
+          customAccent: '', radius: 12, uiScale: 90, clockModel: 'flip', clockFont: 'mono',
+          tempUnit: 'C', reduceMotion: false,
+          wallpaperData: '', wallpaperDim: 45, wallpaperBlur: 0, wallpaperZoom: 100, wallpaperFit: 'cover', wallpaperPosX: 50, wallpaperPosY: 50
+        }
+      };
+
+      const isHosted = (location.protocol === 'http:' || location.protocol === 'https:') && /^(127\.0\.0\.1|localhost|192\.168\.|10\.|172\.)/.test(location.hostname);
+      const previewFrame = document.getElementById('phonePreview');
+      const EMBEDDED_PANEL_HTML = "<!DOCTYPE html>\n<html lang=\"en\" data-theme=\"twilight\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\" />\n  <title>Aether Pulse \u2014 Plain Borderless Display<\/title>\n  <style>\n    :root {\n      /* Soft Neutral Stone Theme with Merged Neutral Typography */\n      --bg: #1c1b19;\n      --panel: var(--bg);\n      --tile: var(--bg);\n      --track: #272522;\n      --split-line: rgba(214, 210, 203, 0.14);\n      --text: #d6d2cb;\n      --muted: #8e8a82;\n      --accent: #b5aea3;\n      --accent-fg: #1c1b19;\n      --accent-soft: rgba(181, 174, 163, 0.15);\n      --c-cool: #95a89c;\n      --c-info: #9ca7b0;\n      --c-warn: #c4ab86;\n      --c-hot: #c28e88;\n      --c-cool-bg: rgba(149, 168, 156, 0.14);\n      --c-info-bg: rgba(156, 167, 176, 0.14);\n      --c-warn-bg: rgba(196, 171, 134, 0.15);\n      --c-hot-bg: rgba(194, 142, 136, 0.15);\n      --radius: 12px;\n      --ui-scale: 1;\n      --dur: 120ms;\n      --wp-dim: 0.45;\n      --wp-blur: 0px;\n      --wp-zoom: 1;\n      --wp-fit: cover;\n      --wp-pos: 50% 50%;\n      --font-sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;\n      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n      --font-clock: var(--font-mono);\n    }\n\n    html[data-theme=\"warm-stone\"] {\n      --bg: #e8e5df; --panel: var(--bg); --tile: var(--bg); --track: #dcd7ce; --split-line: rgba(61, 58, 53, 0.14);\n      --text: #3d3a35; --muted: #78736a; --accent: #6e675e; --accent-fg: #f3f1ec; --accent-soft: rgba(110, 103, 94, 0.13);\n      --c-cool: #516b5d; --c-info: #566875; --c-warn: #8a6f49; --c-hot: #8f5953;\n      --c-cool-bg: rgba(81, 107, 93, 0.11); --c-info-bg: rgba(86, 104, 117, 0.11);\n      --c-warn-bg: rgba(138, 111, 73, 0.12); --c-hot-bg: rgba(143, 89, 83, 0.12);\n    }\n    html[data-theme=\"cool-slate\"] {\n      --bg: #e4e6e8; --panel: var(--bg); --tile: var(--bg); --track: #d6d9dc; --split-line: rgba(52, 56, 61, 0.14);\n      --text: #34383d; --muted: #6c7178; --accent: #5e646b; --accent-fg: #f2f3f5; --accent-soft: rgba(94, 100, 107, 0.13);\n      --c-cool: #4e685d; --c-info: #516575; --c-warn: #856d4a; --c-hot: #8c5854;\n      --c-cool-bg: rgba(78, 104, 93, 0.11); --c-info-bg: rgba(81, 101, 117, 0.11);\n      --c-warn-bg: rgba(133, 109, 74, 0.12); --c-hot-bg: rgba(140, 88, 84, 0.12);\n    }\n    html[data-theme=\"charcoal-onyx\"] {\n      --bg: #141414; --panel: var(--bg); --tile: var(--bg); --track: #202020; --split-line: rgba(204, 204, 204, 0.14);\n      --text: #cccccc; --muted: #828282; --accent: #a6a6a6; --accent-fg: #141414; --accent-soft: rgba(166, 166, 166, 0.15);\n      --c-cool: #8fa397; --c-info: #93a1ab; --c-warn: #bfa680; --c-hot: #bd8884;\n    }\n    html.reduce-motion * { transition: none !important; animation: none !important; }\n\n    * { box-sizing: border-box; margin: 0; padding: 0; border: 0; box-shadow: none; }\n    html, body {\n      width: 100%;\n      height: 100%;\n      overflow: hidden;\n      background: var(--bg);\n      color: var(--text);\n      font-family: var(--font-sans);\n      -webkit-font-smoothing: antialiased;\n      user-select: none;\n    }\n\n    /* Customizable Wallpaper Layer (Blur + Resize + Position + Dim) */\n    .wp-wrap {\n      position: fixed;\n      inset: 0;\n      overflow: hidden;\n      pointer-events: none;\n      z-index: 0;\n      opacity: 0;\n    }\n    .wp-wrap.active { opacity: 1; }\n    .wp-layer {\n      position: absolute;\n      inset: -16px;\n      background-size: var(--wp-fit);\n      background-position: var(--wp-pos);\n      background-repeat: no-repeat;\n      filter: blur(var(--wp-blur));\n      transform: scale(var(--wp-zoom));\n      transform-origin: center;\n    }\n    .wp-dim {\n      position: absolute;\n      inset: 0;\n      background: rgba(0, 0, 0, var(--wp-dim));\n    }\n\n    /* When wallpaper is active, soften panel alpha slightly so wallpaper shows cleanly without blur cost */\n    html.has-wallpaper {\n      --panel: transparent;\n      --tile: transparent;\n      --track: rgba(255, 255, 255, 0.12);\n    }\n    html.has-wallpaper[data-theme=\"warm-stone\"],\n    html.has-wallpaper[data-theme=\"cool-slate\"] {\n      --panel: transparent;\n      --tile: transparent;\n      --track: rgba(0, 0, 0, 0.10);\n    }\n\n    .app {\n      position: relative;\n      z-index: 1;\n      width: calc(100% / var(--ui-scale));\n      height: calc(100% / var(--ui-scale));\n      transform: scale(var(--ui-scale));\n      transform-origin: top left;\n      display: flex;\n      flex-direction: column;\n      padding: 6px;\n      gap: 6px;\n    }\n\n    .screen { display: none; flex: 1; min-height: 0; width: 100%; }\n    .screen.active { display: flex; }\n\n    /* Screen 0: Overview */\n    .overview-grid {\n      display: grid;\n      grid-template-columns: 0.88fr 1.42fr;\n      gap: 6px;\n      width: 100%;\n      height: 100%;\n      min-height: 0;\n    }\n    .overview-grid.clock-hidden { grid-template-columns: 1fr; }\n\n    .panel {\n      background: var(--panel);\n      border-radius: var(--radius);\n      padding: 10px 11px;\n      display: flex;\n      flex-direction: column;\n      min-height: 0;\n      overflow: hidden;\n    }\n    .panel-top {\n      display: flex;\n      align-items: center;\n      justify-content: space-between;\n      gap: 6px;\n      flex-shrink: 0;\n    }\n    .kicker {\n      font-size: 10px;\n      font-weight: 700;\n      letter-spacing: 0.07em;\n      text-transform: uppercase;\n      color: var(--muted);\n    }\n    .conn-badge {\n      display: inline-flex;\n      align-items: center;\n      gap: 5px;\n      font-family: var(--font-mono);\n      font-size: 9.5px;\n      font-weight: 600;\n      padding: 2px 7px;\n      border-radius: 999px;\n      background: var(--c-warn-bg);\n      color: var(--c-warn);\n    }\n    .conn-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-warn); display: inline-block; }\n    .conn-badge.live { background: var(--c-cool-bg); color: var(--c-cool); }\n    .conn-badge.live i { background: var(--c-cool); }\n\n    .seg {\n      display: inline-flex;\n      background: var(--track);\n      border-radius: 8px;\n      padding: 2px;\n      gap: 2px;\n    }\n    .seg button {\n      appearance: none;\n      background: transparent;\n      color: var(--muted);\n      font-size: 10px;\n      font-weight: 600;\n      padding: 3px 7px;\n      border-radius: 6px;\n      cursor: pointer;\n    }\n    .seg button.active { background: var(--accent-soft); color: var(--accent); }\n\n    /* Clock Panel & Lightweight Flip Clock */\n    .clock-panel { justify-content: space-between; gap: 6px; }\n    .clk-mode { display: none; flex: 1; flex-direction: column; justify-content: center; gap: 6px; min-height: 0; }\n    .clk-mode.active { display: flex; }\n\n    .clock-time {\n      font-family: var(--font-clock);\n      font-size: clamp(2.1rem, 6vw, 3.5rem);\n      font-weight: 700;\n      line-height: 1;\n      letter-spacing: -0.02em;\n      font-variant-numeric: tabular-nums;\n      white-space: nowrap;\n    }\n    .clock-sec { font-size: 0.48em; color: var(--accent); margin-left: 2px; }\n    .clock-ampm { font-size: 0.3em; color: var(--muted); margin-left: 4px; font-weight: 600; }\n    .clock-date { font-size: 11.5px; color: var(--muted); font-weight: 500; }\n\n    /* Lightweight Flat Flip Clock */\n    .flip-row {\n      display: none;\n      align-items: center;\n      gap: 5px;\n      flex-wrap: nowrap;\n    }\n    .flip-row.active { display: flex; }\n    .clock-time.hidden-clk { display: none; }\n\n    .flip-tile {\n      position: relative;\n      background: var(--tile);\n      border-radius: 9px;\n      min-width: 56px;\n      height: 64px;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      font-family: var(--font-clock);\n      font-size: 2.05rem;\n      font-weight: 700;\n      font-variant-numeric: tabular-nums;\n      color: var(--text);\n      overflow: hidden;\n    }\n    .flip-tile::after {\n      content: \"\";\n      position: absolute;\n      left: 0; right: 0; top: 50%;\n      height: 1.5px;\n      background: var(--split-line);\n    }\n    .flip-tile.sec {\n      min-width: 42px;\n      height: 50px;\n      font-size: 1.35rem;\n      color: var(--accent);\n    }\n    .flip-tile.tick {\n      animation: flipTick 160ms ease-out;\n    }\n    @keyframes flipTick {\n      0% { transform: scaleY(0.86); opacity: 0.72; }\n      100% { transform: scaleY(1); opacity: 1; }\n    }\n    .flip-colon {\n      font-family: var(--font-clock);\n      font-size: 1.6rem;\n      font-weight: 700;\n      color: var(--muted);\n    }\n    .focus-flip .flip-tile { min-width: 108px; height: 120px; font-size: 4.1rem; border-radius: 14px; }\n    .focus-flip .flip-tile.sec { min-width: 72px; height: 84px; font-size: 2.3rem; }\n\n    .mini-btns { display: flex; gap: 5px; flex-wrap: wrap; }\n    .mbtn {\n      appearance: none;\n      background: var(--tile);\n      color: var(--text);\n      font-size: 10.5px;\n      font-weight: 600;\n      padding: 4px 10px;\n      border-radius: 7px;\n      cursor: pointer;\n    }\n    .mbtn.accent { background: var(--accent-soft); color: var(--accent); }\n\n    .day-prog {\n      background: var(--tile);\n      border-radius: calc(var(--radius) - 3px);\n      padding: 6px 8px;\n      display: flex;\n      flex-direction: column;\n      gap: 4px;\n    }\n    .day-prog-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); font-family: var(--font-mono); }\n\n    /* Hardware 2x2 Grid */\n    .hw-grid {\n      display: grid;\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n      grid-template-rows: repeat(2, minmax(0, 1fr));\n      gap: 6px;\n      flex: 1;\n      min-height: 0;\n      margin-top: 6px;\n    }\n    .card {\n      background: var(--tile);\n      border-radius: calc(var(--radius) - 2px);\n      padding: 8px 10px;\n      display: flex;\n      flex-direction: column;\n      justify-content: space-between;\n      gap: 3px;\n      min-height: 0;\n      overflow: hidden;\n    }\n    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }\n    .card-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; }\n    .hw-name { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }\n    .big-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }\n    .big-val { font-family: var(--font-mono); font-size: clamp(1.2rem, 2.7vw, 1.75rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }\n    .pill {\n      font-family: var(--font-mono);\n      font-size: 9.5px;\n      font-weight: 600;\n      padding: 2px 6px;\n      border-radius: 6px;\n      background: var(--track);\n      color: var(--accent);\n      white-space: nowrap;\n    }\n    .spark-svg { width: 100%; height: 18px; display: block; overflow: visible; }\n    .spark-line { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }\n\n    .bar-track { width: 100%; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; }\n    .bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--accent); transition: width var(--dur) linear; }\n    .sub-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); white-space: nowrap; gap: 6px; }\n\n    /* High-Contrast Semantic Indicators */\n    .st-cool { color: var(--c-cool) !important; }\n    .st-info { color: var(--c-info) !important; }\n    .st-warn { color: var(--c-warn) !important; }\n    .st-hot  { color: var(--c-hot) !important; }\n    .pill.st-cool { background: var(--c-cool-bg) !important; color: var(--c-cool) !important; }\n    .pill.st-info { background: var(--c-info-bg) !important; color: var(--c-info) !important; }\n    .pill.st-warn { background: var(--c-warn-bg) !important; color: var(--c-warn) !important; }\n    .pill.st-hot  { background: var(--c-hot-bg) !important;  color: var(--c-hot) !important; }\n    .spark-line.st-cool { stroke: var(--c-cool) !important; }\n    .spark-line.st-info { stroke: var(--c-info) !important; }\n    .spark-line.st-warn { stroke: var(--c-warn) !important; }\n    .spark-line.st-hot  { stroke: var(--c-hot) !important; }\n    .bar-fill.st-cool { background: var(--c-cool) !important; }\n    .bar-fill.st-info { background: var(--c-info) !important; }\n    .bar-fill.st-warn { background: var(--c-warn) !important; }\n    .bar-fill.st-hot  { background: var(--c-hot) !important; }\n\n    #valNetDown { color: var(--c-info); }\n    #valNetUp { background: var(--c-cool-bg); color: var(--c-cool); }\n\n    .mem-list { display: flex; flex-direction: column; gap: 4px; flex: 1; justify-content: center; }\n    .mem-item { display: flex; flex-direction: column; gap: 2px; }\n    .mem-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; }\n    .mem-row span { color: var(--muted); }\n    .drives-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 2px; }\n    .drive-chip {\n      background: var(--track);\n      border-radius: 6px;\n      padding: 2px 5px;\n      font-family: var(--font-mono);\n      font-size: 9.5px;\n      display: flex;\n      justify-content: space-between;\n    }\n    .drive-chip strong { color: var(--c-info); }\n    .drive-chip.st-warn strong { color: var(--c-warn); }\n    .drive-chip.st-hot strong { color: var(--c-hot); }\n\n    /* Screen 1: Task Manager + Thermals */\n    .tm-grid { display: grid; grid-template-columns: 0.78fr 1.42fr; gap: 6px; width: 100%; height: 100%; }\n    .therm-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; flex: 1; min-height: 0; margin-top: 6px; }\n    .tm-toolbar {\n      display: flex;\n      gap: 6px;\n      margin-top: 6px;\n      flex-shrink: 0;\n    }\n    .tm-input {\n      flex: 1;\n      background: var(--track);\n      color: var(--text);\n      font-family: var(--font-mono);\n      font-size: 10.5px;\n      padding: 5px 8px;\n      border-radius: 7px;\n      outline: none;\n    }\n    .proc-list { display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto; margin-top: 6px; }\n    .proc-row {\n      display: grid;\n      grid-template-columns: 1fr 48px 46px 56px 40px;\n      gap: 5px;\n      align-items: center;\n      padding: 5px 8px;\n      background: var(--tile);\n      border-radius: 7px;\n      font-family: var(--font-mono);\n      font-size: 10px;\n    }\n    .proc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n    .proc-pid { color: var(--muted); font-size: 9.5px; }\n    .end-btn {\n      appearance: none;\n      background: var(--c-hot-bg);\n      color: var(--c-hot);\n      font-size: 9.5px;\n      font-weight: 700;\n      padding: 3px 6px;\n      border-radius: 5px;\n      cursor: pointer;\n    }\n\n    /* Screen 2: Widgets */\n    .widgets-grid {\n      display: grid;\n      grid-template-columns: repeat(3, minmax(0, 1fr));\n      grid-template-rows: repeat(2, minmax(0, 1fr));\n      gap: 6px;\n      width: 100%;\n      height: 100%;\n    }\n    .task-item { display: flex; align-items: center; gap: 6px; font-size: 10.5px; cursor: pointer; }\n    .task-item input:checked + span { text-decoration: line-through; color: var(--muted); }\n    .world-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; }\n\n    /* Screen 3: Focus Clock */\n    .focus-wrap { width: 100%; height: 100%; align-items: center; justify-content: center; text-align: center; gap: 10px; }\n    .focus-time { font-family: var(--font-clock); font-size: clamp(3.6rem, 13vw, 6.8rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }\n    .focus-meta { display: inline-flex; gap: 12px; padding: 5px 14px; border-radius: 999px; background: var(--tile); font-family: var(--font-mono); font-size: 11px; color: var(--muted); }\n\n    /* Bottom Navigation */\n    .tab-bar { display: flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; height: 24px; }\n    .tab-btn {\n      appearance: none;\n      background: var(--panel);\n      color: var(--muted);\n      font-size: 10.5px;\n      font-weight: 600;\n      padding: 3px 12px;\n      border-radius: 999px;\n      cursor: pointer;\n    }\n    .tab-btn.active { background: var(--accent); color: var(--accent-fg); }\n    .exe-hidden { display: none !important; }\n  <\/style>\n<\/head>\n<body>\n  <div class=\"wp-wrap\" id=\"wpWrap\">\n    <div class=\"wp-layer\" id=\"wpLayer\"><\/div>\n    <div class=\"wp-dim\" id=\"wpDim\"><\/div>\n  <\/div>\n\n  <div class=\"app\" id=\"appRoot\">\n    <!-- SCREEN 0: OVERVIEW -->\n    <section class=\"screen active\" data-screen=\"0\">\n      <div class=\"overview-grid\" id=\"overviewGrid\">\n        <div class=\"panel clock-panel\" id=\"panelClock\">\n          <div class=\"panel-top\">\n            <div class=\"seg\" role=\"tablist\">\n              <button class=\"active\" data-cmode=\"clock\">Clock<\/button>\n              <button data-cmode=\"sw\">Watch<\/button>\n              <button data-cmode=\"tmr\">Timer<\/button>\n            <\/div>\n            <span class=\"conn-badge\" id=\"connDot\"><i><\/i><span id=\"connText\">Offline<\/span><\/span>\n          <\/div>\n\n          <div class=\"clk-mode active\" id=\"mode-clock\">\n            <div class=\"clock-time\" id=\"digClockMain\">\n              <span id=\"clkHM\">00:00<\/span><span class=\"clock-sec\" id=\"clkSec\">:00<\/span><span class=\"clock-ampm\" id=\"clkAmPm\"><\/span>\n            <\/div>\n            <div class=\"flip-row active\" id=\"flipClockMain\">\n              <div class=\"flip-tile\" id=\"flH\">00<\/div>\n              <span class=\"flip-colon\">:<\/span>\n              <div class=\"flip-tile\" id=\"flM\">00<\/div>\n              <span class=\"flip-colon\" id=\"flSecCol\">:<\/span>\n              <div class=\"flip-tile sec\" id=\"flS\">00<\/div>\n              <span class=\"clock-ampm\" id=\"flAmPm\"><\/span>\n            <\/div>\n            <div class=\"clock-date\" id=\"clkDate\">--<\/div>\n          <\/div>\n\n          <div class=\"clk-mode\" id=\"mode-sw\">\n            <div class=\"clock-time\" style=\"font-size:clamp(1.8rem,5vw,2.7rem);\" id=\"swVal\">00:00.0<\/div>\n            <div class=\"mini-btns\">\n              <button class=\"mbtn accent\" id=\"swToggle\">Start<\/button>\n              <button class=\"mbtn\" id=\"swReset\">Reset<\/button>\n            <\/div>\n          <\/div>\n\n          <div class=\"clk-mode\" id=\"mode-tmr\">\n            <div class=\"clock-time\" style=\"font-size:clamp(1.8rem,5vw,2.7rem);\" id=\"tmrVal\">25:00<\/div>\n            <div class=\"mini-btns\">\n              <button class=\"mbtn accent\" id=\"tmrToggle\">Start<\/button>\n              <button class=\"mbtn\" data-tpreset=\"25\">25m<\/button>\n              <button class=\"mbtn\" data-tpreset=\"10\">10m<\/button>\n              <button class=\"mbtn\" id=\"tmrReset\">Reset<\/button>\n            <\/div>\n          <\/div>\n\n          <div class=\"day-prog\" id=\"cardDayProgress\">\n            <div class=\"day-prog-row\"><span>Day Progress<\/span><strong id=\"dayPct\">0%<\/strong><\/div>\n            <div class=\"bar-track\"><div class=\"bar-fill st-info\" id=\"dayBar\" style=\"width:0%\"><\/div><\/div>\n          <\/div>\n        <\/div>\n\n        <div class=\"panel\">\n          <div class=\"panel-top\">\n            <span class=\"kicker\">Live Hardware<\/span>\n            <span id=\"hostMeta\" style=\"font-family:var(--font-mono);font-size:10px;color:var(--muted);\">Waiting for Host<\/span>\n          <\/div>\n          <div class=\"hw-grid\">\n            <div class=\"card\" id=\"cardCpu\">\n              <div class=\"card-head\"><span class=\"card-lbl\">Processor<\/span><span class=\"hw-name\" id=\"cpuHwName\">Host CPU<\/span><\/div>\n              <div class=\"big-row\"><span class=\"big-val\" id=\"valCpu\">--%<\/span><span class=\"pill\" id=\"badgeCpu\">--\u00b0C \u00b7 --W<\/span><\/div>\n              <svg class=\"spark-svg\" viewBox=\"0 0 120 20\" preserveAspectRatio=\"none\"><polyline class=\"spark-line\" id=\"spCpu\" points=\"0,18 120,18\" /><\/svg>\n              <div class=\"sub-row\"><span id=\"subCpu\">-- GHz<\/span><span id=\"hotCpu\">HS --\u00b0C<\/span><\/div>\n            <\/div>\n\n            <div class=\"card\" id=\"cardGpu\">\n              <div class=\"card-head\"><span class=\"card-lbl\">Graphics<\/span><span class=\"hw-name\" id=\"gpuHwName\">Host GPU<\/span><\/div>\n              <div class=\"big-row\"><span class=\"big-val\" id=\"valGpu\">--%<\/span><span class=\"pill\" id=\"badgeGpu\">--\u00b0C \u00b7 --W<\/span><\/div>\n              <svg class=\"spark-svg\" viewBox=\"0 0 120 20\" preserveAspectRatio=\"none\"><polyline class=\"spark-line\" id=\"spGpu\" points=\"0,18 120,18\" /><\/svg>\n              <div class=\"sub-row\"><span id=\"subGpu\">VRAM -- / -- GB<\/span><span id=\"hotGpu\">HS --\u00b0C<\/span><\/div>\n            <\/div>\n\n            <div class=\"card\" id=\"cardRam\">\n              <div class=\"card-head\"><span class=\"card-lbl\">Memory<\/span><span class=\"hw-name\" id=\"memUptime\">Up --<\/span><\/div>\n              <div class=\"mem-list\">\n                <div class=\"mem-item\">\n                  <div class=\"mem-row\"><span>RAM<\/span><strong id=\"valRam\">-- / -- GB<\/strong><\/div>\n                  <div class=\"bar-track\"><div class=\"bar-fill st-cool\" id=\"barRam\"><\/div><\/div>\n                <\/div>\n                <div class=\"mem-item\">\n                  <div class=\"mem-row\"><span>SWAP<\/span><strong id=\"valSwap\">-- / -- GB<\/strong><\/div>\n                  <div class=\"bar-track\"><div class=\"bar-fill st-warn\" id=\"barSwap\"><\/div><\/div>\n                <\/div>\n                <div class=\"drives-row\" id=\"driveRow\">\n                  <div class=\"drive-chip\"><span>C:<\/span><strong>--%<\/strong><\/div>\n                <\/div>\n              <\/div>\n            <\/div>\n\n            <div class=\"card\" id=\"cardNet\">\n              <div class=\"card-head\"><span class=\"card-lbl\">Network<\/span><span class=\"hw-name\" id=\"netIface\">Adapter<\/span><\/div>\n              <div class=\"big-row\">\n                <span class=\"big-val\" id=\"valNetDown\" style=\"font-size:clamp(1.05rem,2.3vw,1.45rem);\">\u2193 0.0 MB/s<\/span>\n                <span class=\"pill\" id=\"valNetUp\">\u2191 0 KB/s<\/span>\n              <\/div>\n              <svg class=\"spark-svg\" viewBox=\"0 0 120 20\" preserveAspectRatio=\"none\"><polyline class=\"spark-line st-info\" id=\"spNet\" points=\"0,18 120,18\" /><\/svg>\n              <div class=\"sub-row\"><span>ADB USB Link<\/span><span id=\"nvmeTemp\">NVMe --\u00b0C<\/span><\/div>\n            <\/div>\n          <\/div>\n        <\/div>\n      <\/div>\n    <\/section>\n\n    <!-- SCREEN 1: TASK MANAGER & THERMALS -->\n    <section class=\"screen\" data-screen=\"1\">\n      <div class=\"tm-grid\">\n        <div class=\"panel\">\n          <div class=\"panel-top\"><span class=\"kicker\">Thermals<\/span><span id=\"thermUnitLbl\" class=\"pill\">\u00b0C<\/span><\/div>\n          <div class=\"therm-cards\">\n            <div class=\"card\"><span class=\"card-lbl\">CPU<\/span><span class=\"big-val\" id=\"tCpu\">--\u00b0<\/span><span class=\"sub-row\" id=\"tCpuHs\">HS --\u00b0<\/span><\/div>\n            <div class=\"card\"><span class=\"card-lbl\">GPU<\/span><span class=\"big-val\" id=\"tGpu\">--\u00b0<\/span><span class=\"sub-row\" id=\"tGpuHs\">HS --\u00b0<\/span><\/div>\n            <div class=\"card\"><span class=\"card-lbl\">RAM/VRM<\/span><span class=\"big-val\" id=\"tRam\">--\u00b0<\/span><span class=\"sub-row\" id=\"tVrm\">VRM --\u00b0<\/span><\/div>\n            <div class=\"card\"><span class=\"card-lbl\">NVMe<\/span><span class=\"big-val\" id=\"tNvme\">--\u00b0<\/span><span class=\"sub-row\" id=\"tNvmeHs\">HS --\u00b0<\/span><\/div>\n          <\/div>\n        <\/div>\n\n        <div class=\"panel\">\n          <div class=\"panel-top\">\n            <span class=\"kicker\">Task Manager<\/span>\n            <span id=\"tmStatus\" style=\"font-family:var(--font-mono);font-size:9.5px;color:var(--muted);\">Top Processes<\/span>\n          <\/div>\n          <div class=\"tm-toolbar\">\n            <input class=\"tm-input\" id=\"tmRunCmd\" type=\"text\" placeholder=\"Run app on laptop (e.g. notepad, calc)\" />\n            <button class=\"mbtn accent\" id=\"tmRunBtn\">+ Run<\/button>\n          <\/div>\n          <div class=\"proc-list\" id=\"procList\">\n            <div class=\"proc-row\"><span class=\"proc-name\">Waiting for laptop host...<\/span><span class=\"proc-pid\">--<\/span><span>--%<\/span><span>-- MB<\/span><span><\/span><\/div>\n          <\/div>\n        <\/div>\n      <\/div>\n    <\/section>\n\n    <!-- SCREEN 2: WIDGETS -->\n    <section class=\"screen\" data-screen=\"2\">\n      <div class=\"widgets-grid\">\n        <div class=\"panel\" style=\"justify-content:space-between;\">\n          <span class=\"kicker\">Focus Counter<\/span>\n          <div class=\"big-row\">\n            <span class=\"big-val\" id=\"wFocusVal\">0<\/span>\n            <div class=\"mini-btns\">\n              <button class=\"mbtn\" id=\"wFocusDec\">\u2212<\/button>\n              <button class=\"mbtn accent\" id=\"wFocusInc\">+<\/button>\n            <\/div>\n          <\/div>\n          <span class=\"sub-row\"><span>Sessions<\/span><span id=\"wFocusReset\" style=\"cursor:pointer;color:var(--accent);\">Reset<\/span><\/span>\n        <\/div>\n\n        <div class=\"panel\" style=\"gap:6px;\">\n          <span class=\"kicker\">World Clocks<\/span>\n          <div class=\"world-row\"><span>India (IST)<\/span><strong id=\"wcIST\">--:--<\/strong><\/div>\n          <div class=\"world-row\"><span>UTC<\/span><strong id=\"wcUTC\">--:--<\/strong><\/div>\n          <div class=\"world-row\"><span>New York<\/span><strong id=\"wcNY\">--:--<\/strong><\/div>\n          <div class=\"world-row\"><span>Tokyo<\/span><strong id=\"wcTYO\">--:--<\/strong><\/div>\n        <\/div>\n\n        <div class=\"panel\" style=\"gap:5px;\">\n          <span class=\"kicker\">Quick Tasks<\/span>\n          <label class=\"task-item\"><input type=\"checkbox\" /> <span>Review daily build<\/span><\/label>\n          <label class=\"task-item\"><input type=\"checkbox\" /> <span>Check thermals under load<\/span><\/label>\n          <label class=\"task-item\"><input type=\"checkbox\" /> <span>Sync workspace backup<\/span><\/label>\n        <\/div>\n\n        <div class=\"panel\" style=\"justify-content:space-between;\">\n          <span class=\"kicker\">System Power<\/span>\n          <div class=\"big-row\"><span class=\"big-val\" id=\"wPower\">-- W<\/span><span class=\"pill st-info\">Est. Draw<\/span><\/div>\n          <span class=\"sub-row\"><span id=\"wCpuW\">CPU --W<\/span><span id=\"wGpuW\">GPU --W<\/span><\/span>\n        <\/div>\n\n        <div class=\"panel\" style=\"justify-content:space-between;\">\n          <span class=\"kicker\">Storage Health<\/span>\n          <div class=\"big-row\"><span class=\"big-val\" id=\"wDiskPct\">--%<\/span><span class=\"pill\" id=\"wDiskLbl\">Main<\/span><\/div>\n          <div class=\"bar-track\"><div class=\"bar-fill st-cool\" id=\"wDiskBar\"><\/div><\/div>\n        <\/div>\n\n        <div class=\"panel\" style=\"justify-content:space-between;\">\n          <span class=\"kicker\">Host Link<\/span>\n          <div class=\"big-row\"><span class=\"big-val st-cool\" id=\"wHostState\" style=\"font-size:1.15rem;\">Standby<\/span><span class=\"pill\">ADB :7878<\/span><\/div>\n          <span class=\"sub-row\"><span id=\"wHostName\">Local PC<\/span><span id=\"wUpTime\">Up --<\/span><\/span>\n        <\/div>\n      <\/div>\n    <\/section>\n\n    <!-- SCREEN 3: FOCUS CLOCK -->\n    <section class=\"screen\" data-screen=\"3\">\n      <div class=\"panel focus-wrap\">\n        <div class=\"focus-time\" id=\"digClockFocus\"><span id=\"fHM\">00:00<\/span><span class=\"clock-sec\" id=\"fSec\">:00<\/span><span class=\"clock-ampm\" id=\"fAmPm\"><\/span><\/div>\n        <div class=\"flip-row focus-flip active\" id=\"flipClockFocus\">\n          <div class=\"flip-tile\" id=\"ffH\">00<\/div>\n          <span class=\"flip-colon\">:<\/span>\n          <div class=\"flip-tile\" id=\"ffM\">00<\/div>\n          <span class=\"flip-colon\" id=\"ffSecCol\">:<\/span>\n          <div class=\"flip-tile sec\" id=\"ffS\">00<\/div>\n          <span class=\"clock-ampm\" id=\"ffAmPm\"><\/span>\n        <\/div>\n        <div class=\"clock-date\" id=\"fDate\" style=\"font-size:15px;\">--<\/div>\n        <div class=\"focus-meta\">\n          <span id=\"fCpu\">CPU --%<\/span><span>\u00b7<\/span><span id=\"fGpu\">GPU --%<\/span><span>\u00b7<\/span><span id=\"fRam\">RAM -- GB<\/span>\n        <\/div>\n      <\/div>\n    <\/section>\n\n    <nav class=\"tab-bar\" id=\"tabBar\" aria-label=\"Screens\">\n      <button class=\"tab-btn active\" data-goto=\"0\">Overview<\/button>\n      <button class=\"tab-btn\" data-goto=\"1\">Task Manager<\/button>\n      <button class=\"tab-btn\" data-goto=\"2\">Widgets<\/button>\n      <button class=\"tab-btn\" data-goto=\"3\">Focus Clock<\/button>\n    <\/nav>\n  <\/div>\n\n  <script>\n    (() => {\n      const cfg = {\n        theme: 'twilight',\n        is24h: true,\n        showSeconds: true,\n        allowed: { clock: true, dayProgress: true, cpu: true, gpu: true, ram: true, net: true, screens: [0, 1, 2, 3] },\n        custom: {\n          customAccent: '', radius: 12, uiScale: 100, clockModel: 'flip', clockFont: 'mono',\n          tempUnit: 'C', reduceMotion: false,\n          wallpaperData: '', wallpaperDim: 45, wallpaperBlur: 0, wallpaperZoom: 100, wallpaperFit: 'cover', wallpaperPosX: 50, wallpaperPosY: 50\n        }\n      };\n\n      const FONT_MAP = {\n        mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',\n        sans: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',\n        serif: 'Georgia, Cambria, Times New Roman, serif'\n      };\n\n      const hist = { cpu: Array(16).fill(0), gpu: Array(16).fill(0), net: Array(16).fill(0) };\n      const fmtTemp = c => cfg.custom.tempUnit === 'F' ? `${Math.round(c * 9 / 5 + 32)}\u00b0F` : `${Math.round(c)}\u00b0C`;\n      const loadTone = p => p >= 85 ? 'st-hot' : p >= 65 ? 'st-warn' : p >= 35 ? 'st-info' : 'st-cool';\n      const tempTone = c => c >= 82 ? 'st-hot' : c >= 68 ? 'st-warn' : c >= 50 ? 'st-info' : 'st-cool';\n      const setTone = (id, baseCls, tone) => { const el = document.getElementById(id); if (el) el.setAttribute('class', `${baseCls} ${tone}`); };\n\n      function drawSpark(id, arr, maxVal = 100) {\n        const el = document.getElementById(id);\n        if (!el) return;\n        const step = 120 / (arr.length - 1);\n        el.setAttribute('points', arr.map((v, i) => `${(i * step).toFixed(1)},${(18 - Math.min(1, Math.max(0, v / maxVal)) * 16).toFixed(1)}`).join(' '));\n      }\n\n      function goScreen(idx) {\n        document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', parseInt(s.dataset.screen, 10) === idx));\n        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.goto, 10) === idx));\n      }\n      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => goScreen(parseInt(btn.dataset.goto, 10))));\n\n      document.querySelectorAll('[data-cmode]').forEach(btn => {\n        btn.addEventListener('click', () => {\n          document.querySelectorAll('[data-cmode]').forEach(b => b.classList.remove('active'));\n          btn.classList.add('active');\n          document.querySelectorAll('.clk-mode').forEach(m => m.classList.remove('active'));\n          const t = document.getElementById(`mode-${btn.dataset.cmode}`);\n          if (t) t.classList.add('active');\n        });\n      });\n\n      // Stopwatch\n      let swRunning = false, swMs = 0, swInt = null;\n      const renderSw = () => {\n        document.getElementById('swVal').textContent = `${String(Math.floor(swMs / 60000)).padStart(2, '0')}:${String(Math.floor((swMs % 60000) / 1000)).padStart(2, '0')}.${Math.floor((swMs % 1000) / 100)}`;\n      };\n      document.getElementById('swToggle').addEventListener('click', e => {\n        swRunning = !swRunning; e.target.textContent = swRunning ? 'Pause' : 'Start';\n        if (swRunning) swInt = setInterval(() => { swMs += 100; renderSw(); }, 100); else clearInterval(swInt);\n      });\n      document.getElementById('swReset').addEventListener('click', () => { swRunning = false; clearInterval(swInt); swMs = 0; document.getElementById('swToggle').textContent = 'Start'; renderSw(); });\n\n      // Focus Timer\n      let tmrRunning = false, tmrSec = 1500, tmrBase = 1500, tmrInt = null;\n      const renderTmr = () => { document.getElementById('tmrVal').textContent = `${String(Math.floor(tmrSec / 60)).padStart(2, '0')}:${String(tmrSec % 60).padStart(2, '0')}`; };\n      document.getElementById('tmrToggle').addEventListener('click', e => {\n        tmrRunning = !tmrRunning; e.target.textContent = tmrRunning ? 'Pause' : 'Start';\n        if (tmrRunning) tmrInt = setInterval(() => { if (tmrSec > 0) { tmrSec--; renderTmr(); } else { tmrRunning = false; clearInterval(tmrInt); e.target.textContent = 'Start'; } }, 1000);\n        else clearInterval(tmrInt);\n      });\n      document.querySelectorAll('[data-tpreset]').forEach(b => b.addEventListener('click', () => { tmrRunning = false; clearInterval(tmrInt); tmrBase = parseInt(b.dataset.tpreset, 10) * 60; tmrSec = tmrBase; document.getElementById('tmrToggle').textContent = 'Start'; renderTmr(); }));\n      document.getElementById('tmrReset').addEventListener('click', () => { tmrRunning = false; clearInterval(tmrInt); tmrSec = tmrBase; document.getElementById('tmrToggle').textContent = 'Start'; renderTmr(); });\n\n      // Task Manager: + Run process on laptop\n      document.getElementById('tmRunBtn').addEventListener('click', async () => {\n        const inp = document.getElementById('tmRunCmd');\n        const cmd = (inp.value || '').trim();\n        if (!cmd) return;\n        const st = document.getElementById('tmStatus');\n        st.textContent = `Starting ${cmd}...`;\n        try {\n          const r = await fetch('http://127.0.0.1:7878/api/processes/run', {\n            method: 'POST', headers: { 'Content-Type': 'application/json' },\n            body: JSON.stringify({ command: cmd })\n          });\n          const d = await r.json();\n          st.textContent = d.message || (d.ok ? 'Started' : 'Error');\n          inp.value = '';\n        } catch (_) { st.textContent = 'Host offline'; }\n      });\n\n      // Focus Counter\n      let focusCount = parseInt(localStorage.getItem('ap_focus_cnt') || '0', 10) || 0;\n      const syncFocus = () => { document.getElementById('wFocusVal').textContent = String(focusCount); localStorage.setItem('ap_focus_cnt', String(focusCount)); };\n      document.getElementById('wFocusInc').addEventListener('click', () => { focusCount++; syncFocus(); });\n      document.getElementById('wFocusDec').addEventListener('click', () => { focusCount = Math.max(0, focusCount - 1); syncFocus(); });\n      document.getElementById('wFocusReset').addEventListener('click', () => { focusCount = 0; syncFocus(); });\n      syncFocus();\n\n      function setFlipTile(id, val) {\n        const el = document.getElementById(id);\n        if (!el || el.textContent === val) return;\n        el.textContent = val;\n        if (!cfg.custom.reduceMotion) {\n          el.classList.remove('tick');\n          void el.offsetWidth;\n          el.classList.add('tick');\n        }\n      }\n\n      function applyConfig(rc) {\n        if (!rc || typeof rc !== 'object') return;\n        if (typeof rc.theme === 'string') cfg.theme = rc.theme;\n        if (typeof rc.is24h === 'boolean') cfg.is24h = rc.is24h;\n        if (typeof rc.showSeconds === 'boolean') cfg.showSeconds = rc.showSeconds;\n        if (rc.allowed && typeof rc.allowed === 'object') Object.assign(cfg.allowed, rc.allowed);\n        if (rc.custom && typeof rc.custom === 'object') Object.assign(cfg.custom, rc.custom);\n\n        const root = document.documentElement;\n        root.setAttribute('data-theme', cfg.theme || 'twilight');\n        root.classList.toggle('reduce-motion', !!cfg.custom.reduceMotion);\n\n        const sc = Math.max(65, Math.min(125, cfg.custom.uiScale || 100));\n        root.style.setProperty('--ui-scale', (sc / 100).toFixed(2));\n        root.style.setProperty('--radius', `${cfg.custom.radius ?? 12}px`);\n        root.style.setProperty('--font-clock', FONT_MAP[cfg.custom.clockFont] || FONT_MAP.mono);\n\n        // Wallpaper Blur + Resize + Fit + Position + Dim\n        root.style.setProperty('--wp-dim', ((cfg.custom.wallpaperDim ?? 45) / 100).toFixed(2));\n        root.style.setProperty('--wp-blur', `${cfg.custom.wallpaperBlur ?? 0}px`);\n        root.style.setProperty('--wp-zoom', ((cfg.custom.wallpaperZoom ?? 100) / 100).toFixed(2));\n        root.style.setProperty('--wp-fit', cfg.custom.wallpaperFit || 'cover');\n        root.style.setProperty('--wp-pos', `${cfg.custom.wallpaperPosX ?? 50}% ${cfg.custom.wallpaperPosY ?? 50}%`);\n\n        if (cfg.custom.customAccent) {\n          root.style.setProperty('--accent', cfg.custom.customAccent);\n          root.style.setProperty('--accent-soft', `${cfg.custom.customAccent}26`);\n        } else {\n          root.style.removeProperty('--accent');\n          root.style.removeProperty('--accent-soft');\n        }\n\n        const wpWrap = document.getElementById('wpWrap');\n        const wpLayer = document.getElementById('wpLayer');\n        if (cfg.custom.wallpaperData) {\n          wpLayer.style.backgroundImage = `url(\"${cfg.custom.wallpaperData}\")`;\n          wpWrap.classList.add('active');\n          root.classList.add('has-wallpaper');\n        } else {\n          wpLayer.style.backgroundImage = '';\n          wpWrap.classList.remove('active');\n          root.classList.remove('has-wallpaper');\n        }\n\n        // Flip vs Digital Clock toggle\n        const isFlip = (cfg.custom.clockModel || 'flip') === 'flip';\n        document.getElementById('flipClockMain').classList.toggle('active', isFlip);\n        document.getElementById('digClockMain').classList.toggle('hidden-clk', isFlip);\n        document.getElementById('flipClockFocus').classList.toggle('active', isFlip);\n        document.getElementById('digClockFocus').classList.toggle('hidden-clk', isFlip);\n        document.getElementById('flS').classList.toggle('exe-hidden', !cfg.showSeconds);\n        document.getElementById('flSecCol').classList.toggle('exe-hidden', !cfg.showSeconds);\n        document.getElementById('ffS').classList.toggle('exe-hidden', !cfg.showSeconds);\n        document.getElementById('ffSecCol').classList.toggle('exe-hidden', !cfg.showSeconds);\n\n        // Enforce EXE Allowed Permissions\n        const a = cfg.allowed;\n        const setVis = (id, show) => { const el = document.getElementById(id); if (el) el.classList.toggle('exe-hidden', show === false); };\n        setVis('panelClock', a.clock !== false);\n        document.getElementById('overviewGrid').classList.toggle('clock-hidden', a.clock === false);\n        setVis('cardDayProgress', a.dayProgress !== false);\n        setVis('cardCpu', a.cpu !== false);\n        setVis('cardGpu', a.gpu !== false);\n        setVis('cardRam', a.ram !== false);\n        setVis('cardNet', a.net !== false);\n\n        const allowedScrs = Array.isArray(a.screens) ? a.screens.filter(x => x >= 0 && x <= 3) : [0, 1, 2, 3];\n        document.querySelectorAll('.tab-btn').forEach(btn => {\n          btn.classList.toggle('exe-hidden', !allowedScrs.includes(parseInt(btn.dataset.goto, 10)));\n        });\n        const curActive = document.querySelector('.screen.active');\n        const curIdx = curActive ? parseInt(curActive.dataset.screen, 10) : 0;\n        if (allowedScrs.length && !allowedScrs.includes(curIdx)) goScreen(allowedScrs[0]);\n\n        document.getElementById('thermUnitLbl').textContent = cfg.custom.tempUnit === 'F' ? '\u00b0F' : '\u00b0C';\n        tickClock();\n      }\n\n      function fmtZone(tz) {\n        try { return new Date().toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: !cfg.is24h }); }\n        catch (_) { return '--:--'; }\n      }\n\n      function tickClock() {\n        const now = new Date();\n        let h = now.getHours();\n        const m = String(now.getMinutes()).padStart(2, '0');\n        const s = String(now.getSeconds()).padStart(2, '0');\n        let ampm = '';\n        if (!cfg.is24h) { ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; }\n        const hStr = String(h).padStart(2, '0');\n        const hm = `${hStr}:${m}`;\n        const secStr = cfg.showSeconds ? `:${s}` : '';\n        const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });\n\n        // Digital\n        document.getElementById('clkHM').textContent = hm;\n        document.getElementById('clkSec').textContent = secStr;\n        document.getElementById('clkAmPm').textContent = ampm;\n        document.getElementById('clkDate').textContent = dateStr;\n        document.getElementById('fHM').textContent = hm;\n        document.getElementById('fSec').textContent = secStr;\n        document.getElementById('fAmPm').textContent = ampm;\n        document.getElementById('fDate').textContent = dateStr;\n\n        // Flip Tiles\n        setFlipTile('flH', hStr); setFlipTile('flM', m); setFlipTile('flS', s);\n        setFlipTile('ffH', hStr); setFlipTile('ffM', m); setFlipTile('ffS', s);\n        document.getElementById('flAmPm').textContent = ampm;\n        document.getElementById('ffAmPm').textContent = ampm;\n\n        const pct = Math.round(((now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400) * 100);\n        document.getElementById('dayPct').textContent = `${pct}%`;\n        document.getElementById('dayBar').style.width = `${pct}%`;\n\n        document.getElementById('wcIST').textContent = fmtZone('Asia/Kolkata');\n        document.getElementById('wcUTC').textContent = fmtZone('UTC');\n        document.getElementById('wcNY').textContent = fmtZone('America/New_York');\n        document.getElementById('wcTYO').textContent = fmtZone('Asia/Tokyo');\n      }\n\n      function applyTelemetry(t) {\n        if (!t || typeof t !== 'object') return;\n        document.getElementById('connDot').classList.add('live');\n        document.getElementById('connText').textContent = 'ADB Live';\n        document.getElementById('hostMeta').textContent = t.hostname || 'Laptop Host';\n\n        const cpuPct = Math.round(t.cpu_usage || 0), cpuT = t.cpu_temp_c || 0;\n        const cpuLT = loadTone(cpuPct), cpuTT = tempTone(cpuT);\n        hist.cpu.push(cpuPct); hist.cpu.shift(); drawSpark('spCpu', hist.cpu, 100);\n        document.getElementById('cpuHwName').textContent = t.cpu_model || 'Host CPU';\n        document.getElementById('valCpu').textContent = `${cpuPct}%`;\n        setTone('valCpu', 'big-val', cpuLT); setTone('spCpu', 'spark-line', cpuLT);\n        document.getElementById('badgeCpu').textContent = `${fmtTemp(cpuT)} \u00b7 ${t.cpu_watts || 0}W`;\n        setTone('badgeCpu', 'pill', cpuTT);\n        document.getElementById('subCpu').textContent = `${t.cpu_freq_ghz || '--'} GHz`;\n        document.getElementById('hotCpu').textContent = `HS ${fmtTemp(t.cpu_hotspot_c || 0)}`;\n        setTone('hotCpu', '', tempTone(t.cpu_hotspot_c || 0));\n\n        const gpuPct = Math.round(t.gpu_usage || 0), gpuT = t.gpu_temp_c || 0;\n        const gpuLT = loadTone(gpuPct), gpuTT = tempTone(gpuT);\n        hist.gpu.push(gpuPct); hist.gpu.shift(); drawSpark('spGpu', hist.gpu, 100);\n        document.getElementById('gpuHwName').textContent = t.gpu_model || 'Host GPU';\n        document.getElementById('valGpu').textContent = `${gpuPct}%`;\n        setTone('valGpu', 'big-val', gpuLT); setTone('spGpu', 'spark-line', gpuLT);\n        document.getElementById('badgeGpu').textContent = `${fmtTemp(gpuT)} \u00b7 ${t.gpu_watts || 0}W`;\n        setTone('badgeGpu', 'pill', gpuTT);\n        document.getElementById('subGpu').textContent = `VRAM ${t.vram_used_gb ?? '--'} / ${t.vram_total_gb ?? '--'} GB`;\n        document.getElementById('hotGpu').textContent = `HS ${fmtTemp(t.gpu_hotspot_c || 0)}`;\n        setTone('hotGpu', '', tempTone(t.gpu_hotspot_c || 0));\n\n        const ramPct = t.ram_total_gb ? Math.min(100, Math.round((t.ram_used_gb / t.ram_total_gb) * 100)) : 0;\n        const swPct = t.swap_total_gb ? Math.min(100, Math.round((t.swap_used_gb / t.swap_total_gb) * 100)) : 0;\n        document.getElementById('valRam').textContent = `${t.ram_used_gb ?? '--'} / ${t.ram_total_gb ?? '--'} GB (${ramPct}%)`;\n        document.getElementById('barRam').style.width = `${ramPct}%`; setTone('barRam', 'bar-fill', loadTone(ramPct));\n        document.getElementById('valSwap').textContent = `${t.swap_used_gb ?? '--'} / ${t.swap_total_gb ?? '--'} GB`;\n        document.getElementById('barSwap').style.width = `${swPct}%`; setTone('barSwap', 'bar-fill', loadTone(swPct));\n\n        const up = t.uptime_sec || 0;\n        const upStr = `Up ${Math.floor(up / 86400)}d ${Math.floor((up % 86400) / 3600)}h`;\n        document.getElementById('memUptime').textContent = upStr;\n\n        if (Array.isArray(t.drives) && t.drives.length) {\n          document.getElementById('driveRow').innerHTML = t.drives.slice(0, 3)\n            .map(d => `<div class=\"drive-chip ${d.used_pct >= 88 ? 'st-hot' : d.used_pct >= 75 ? 'st-warn' : ''}\"><span>${d.label}<\/span><strong>${d.used_pct}%<\/strong><\/div>`)\n            .join('');\n          document.getElementById('wDiskPct').textContent = `${t.drives[0].used_pct}%`;\n          document.getElementById('wDiskLbl').textContent = `${t.drives[0].label} (${t.drives[0].used_gb}/${t.drives[0].total_gb}G)`;\n          document.getElementById('wDiskBar').style.width = `${t.drives[0].used_pct}%`;\n          setTone('wDiskBar', 'bar-fill', loadTone(t.drives[0].used_pct));\n        }\n\n        const netMbs = t.net_down_mbs || 0;\n        hist.net.push(netMbs); hist.net.shift(); drawSpark('spNet', hist.net, Math.max(5, ...hist.net));\n        document.getElementById('netIface').textContent = t.net_iface || 'Network';\n        document.getElementById('valNetDown').textContent = `\u2193 ${netMbs} MB/s`;\n        document.getElementById('valNetUp').textContent = `\u2191 ${t.net_up_kbs ?? 0} KB/s`;\n        document.getElementById('nvmeTemp').textContent = `NVMe ${fmtTemp(t.nvme_temp_c || 0)}`;\n        setTone('nvmeTemp', '', tempTone(t.nvme_temp_c || 0));\n\n        // Thermals\n        document.getElementById('tCpu').textContent = fmtTemp(cpuT); setTone('tCpu', 'big-val', cpuTT);\n        document.getElementById('tCpuHs').textContent = `HS ${fmtTemp(t.cpu_hotspot_c || 0)}`;\n        document.getElementById('tGpu').textContent = fmtTemp(gpuT); setTone('tGpu', 'big-val', gpuTT);\n        document.getElementById('tGpuHs').textContent = `HS ${fmtTemp(t.gpu_hotspot_c || 0)}`;\n        document.getElementById('tRam').textContent = fmtTemp(t.ram_temp_c || 0); setTone('tRam', 'big-val', tempTone(t.ram_temp_c || 0));\n        document.getElementById('tVrm').textContent = `VRM ${fmtTemp(t.vrm_hotspot_c || 0)}`;\n        document.getElementById('tNvme').textContent = fmtTemp(t.nvme_temp_c || 0); setTone('tNvme', 'big-val', tempTone(t.nvme_temp_c || 0));\n        document.getElementById('tNvmeHs').textContent = `HS ${fmtTemp(t.nvme_hotspot_c || 0)}`;\n\n        document.getElementById('fCpu').textContent = `CPU ${cpuPct}%`;\n        document.getElementById('fGpu').textContent = `GPU ${gpuPct}%`;\n        document.getElementById('fRam').textContent = `RAM ${t.ram_used_gb ?? '--'} GB`;\n        document.getElementById('wPower').textContent = `${(t.cpu_watts || 0) + (t.gpu_watts || 0)} W`;\n        document.getElementById('wCpuW').textContent = `CPU ${t.cpu_watts || 0}W`;\n        document.getElementById('wGpuW').textContent = `GPU ${t.gpu_watts || 0}W`;\n        document.getElementById('wHostState').textContent = 'Connected';\n        document.getElementById('wHostName').textContent = t.hostname || 'Laptop';\n        document.getElementById('wUpTime').textContent = upStr;\n\n        if (Array.isArray(t.processes) && t.processes.length) {\n          document.getElementById('procList').innerHTML = t.processes.slice(0, 8)\n            .map(p => `<div class=\"proc-row\"><span class=\"proc-name\">${p.name}<\/span><span class=\"proc-pid\">#${p.pid}<\/span><span class=\"${loadTone(p.cpu * 2)}\">${p.cpu}%<\/span><span>${p.ram_mb}M<\/span><button class=\"end-btn\" data-kill=\"${p.pid}\">End<\/button><\/div>`)\n            .join('');\n          document.querySelectorAll('[data-kill]').forEach(btn => {\n            btn.addEventListener('click', () => {\n              fetch(`http://127.0.0.1:7878/api/processes/${btn.dataset.kill}/kill`, { method: 'POST' }).catch(() => {});\n              btn.textContent = '...';\n            });\n          });\n        }\n      }\n\n      function handleMsg(msg) {\n        if (!msg || typeof msg !== 'object') return;\n        if (msg.type === 'config' && msg.config) applyConfig(msg.config);\n        else if (msg.type === 'command') {\n          if (msg.action === 'goto_slide' && typeof msg.slide === 'number') goScreen(Math.min(3, Math.max(0, msg.slide)));\n          else if (msg.action === 'reload') location.reload();\n        } else if (msg.type === 'telemetry' || typeof msg.cpu_usage === 'number') applyTelemetry(msg);\n      }\n\n      window.addEventListener('message', ev => { if (ev && ev.data) handleMsg(ev.data); });\n\n      function connectWS() {\n        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';\n        const url = (location.protocol === 'http:' || location.protocol === 'https:') && location.host\n          ? `${proto}//${location.host}/ws` : 'ws://127.0.0.1:7878/ws';\n        try {\n          const ws = new WebSocket(url);\n          ws.onmessage = ev => { try { handleMsg(JSON.parse(ev.data)); } catch (_) {} };\n          ws.onclose = () => { document.getElementById('connDot').classList.remove('live'); document.getElementById('connText').textContent = 'Offline'; setTimeout(connectWS, 3000); };\n          ws.onerror = () => { try { ws.close(); } catch (_) {} };\n        } catch (_) { setTimeout(connectWS, 5000); }\n      }\n\n      applyConfig(cfg);\n      setInterval(tickClock, 1000);\n      connectWS();\n    })();\n  <\/script>\n<\/body>\n<\/html>\n";
+
+      function postToPreview(msg) {
+        try { if (previewFrame && previewFrame.contentWindow) previewFrame.contentWindow.postMessage(msg, '*'); } catch (_) {}
+      }
+
+      if (previewFrame) {
+        if (isHosted) previewFrame.src = '/?panel=1';
+        else {
+          previewFrame.srcdoc = EMBEDDED_PANEL_HTML;
+          previewFrame.addEventListener('load', () => postToPreview({ type: 'config', config: cfg }));
+        }
+      }
+
+      const syncEl = document.getElementById('syncState');
+      const adbPill = document.getElementById('adbPill');
+      const adbLog = document.getElementById('adbLog');
+      const clientCount = document.getElementById('clientCount');
+
+      function hydrateUI() {
+        const c = cfg.custom || {}, a = cfg.allowed || {};
+        document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === cfg.theme));
+        document.getElementById('allowClock').checked = a.clock !== false;
+        document.getElementById('allowDayProg').checked = a.dayProgress !== false;
+        document.getElementById('allowCpu').checked = a.cpu !== false;
+        document.getElementById('allowGpu').checked = a.gpu !== false;
+        document.getElementById('allowRam').checked = a.ram !== false;
+        document.getElementById('allowNet').checked = a.net !== false;
+        const scrs = Array.isArray(a.screens) ? a.screens : [0, 1, 2, 3];
+        document.querySelectorAll('.allow-scr').forEach(cb => { cb.checked = scrs.includes(parseInt(cb.dataset.scr, 10)); });
+        document.getElementById('selClockModel').value = c.clockModel || 'flip';
+        document.getElementById('selClockFont').value = c.clockFont || 'mono';
+        document.getElementById('chk24h').checked = cfg.is24h !== false;
+        document.getElementById('chkSec').checked = cfg.showSeconds !== false;
+        document.getElementById('selTemp').value = c.tempUnit || 'C';
+        document.getElementById('rngScale').value = c.uiScale || 90;
+        document.getElementById('vScale').textContent = `${c.uiScale || 90}%`;
+        document.getElementById('rngRad').value = c.radius ?? 12;
+        document.getElementById('vRad').textContent = `${c.radius ?? 12}px`;
+        document.getElementById('chkMotion').checked = !!c.reduceMotion;
+        document.getElementById('selWpFit').value = c.wallpaperFit || 'cover';
+        document.getElementById('rngWpZoom').value = c.wallpaperZoom ?? 100;
+        document.getElementById('vWpZoom').textContent = `${c.wallpaperZoom ?? 100}%`;
+        document.getElementById('rngWpBlur').value = c.wallpaperBlur ?? 0;
+        document.getElementById('vWpBlur').textContent = `${c.wallpaperBlur ?? 0}px`;
+        document.getElementById('rngWpX').value = c.wallpaperPosX ?? 50;
+        document.getElementById('rngWpY').value = c.wallpaperPosY ?? 50;
+        document.getElementById('vWpPos').textContent = `${c.wallpaperPosX ?? 50}% / ${c.wallpaperPosY ?? 50}%`;
+        document.getElementById('rngDim').value = c.wallpaperDim ?? 45;
+        document.getElementById('vDim').textContent = `${c.wallpaperDim ?? 45}%`;
+      }
+
+      let pushTimer = null;
+      function pushConfig() {
+        hydrateUI();
+        postToPreview({ type: 'config', config: cfg });
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(async () => {
+          if (!isHosted) { syncEl.textContent = 'Preview Mode (Run AetherPulseControl.exe on Windows for ADB sync)'; return; }
+          try {
+            const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+            if (res.ok) syncEl.textContent = `Synced (${new Date().toLocaleTimeString()})`;
+          } catch (_) { syncEl.textContent = 'Host offline'; }
+        }, 50);
+      }
+
+      async function sendCmd(action, slide = null) {
+        postToPreview({ type: 'command', action, slide });
+        if (!isHosted) return;
+        try { await fetch('/api/command', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, slide }) }); } catch (_) {}
+      }
+
+      async function pollTelemetry() {
+        if (!isHosted) return;
+        try {
+          const r = await fetch('/api/telemetry'); if (!r.ok) return;
+          const t = await r.json();
+          document.getElementById('stCpu').textContent = `${Math.round(t.cpu_usage)}% · ${t.cpu_temp_c}°C`;
+          document.getElementById('stCpuName').textContent = t.cpu_model || 'Host CPU';
+          document.getElementById('stGpu').textContent = `${Math.round(t.gpu_usage)}% · ${t.gpu_temp_c}°C`;
+          document.getElementById('stGpuName').textContent = t.gpu_model || 'Host GPU';
+          document.getElementById('stRam').textContent = `${t.ram_used_gb} / ${t.ram_total_gb} GB`;
+          document.getElementById('stHost').textContent = t.hostname || 'Laptop';
+          document.getElementById('stNet').textContent = `↓ ${t.net_down_mbs} MB/s`;
+          document.getElementById('stIface').textContent = `${t.net_iface || 'Net'} · ↑ ${t.net_up_kbs} KB/s`;
+        } catch (_) {}
+      }
+
+      async function pollAdb() {
+        if (!isHosted) { adbPill.textContent = 'Preview Mode'; adbLog.textContent = 'Run AetherPulseControl.exe on laptop to connect phone via ADB'; return; }
+        try {
+          const r = await fetch('/api/adb/status'); const d = await r.json();
+          clientCount.textContent = `${d.connected_clients || 0} live`;
+          const ready = (d.devices || []).filter(x => x.state === 'device');
+          if (ready.length) { adbPill.textContent = `ADB: ${ready[0].serial}`; adbPill.classList.remove('offline'); adbLog.textContent = `Connected: ${ready.map(x => x.serial).join(', ')}`; }
+          else { adbPill.textContent = 'ADB: No Phone'; adbPill.classList.add('offline'); adbLog.textContent = d.adb_available ? 'Plug phone USB & accept debugging prompt' : 'adb not in PATH'; }
+        } catch (_) { adbPill.textContent = 'Host Offline'; adbPill.classList.add('offline'); }
+      }
+
+      const bindAllow = (id, key) => document.getElementById(id).addEventListener('change', e => { cfg.allowed[key] = e.target.checked; pushConfig(); });
+      bindAllow('allowClock', 'clock'); bindAllow('allowDayProg', 'dayProgress');
+      bindAllow('allowCpu', 'cpu'); bindAllow('allowGpu', 'gpu'); bindAllow('allowRam', 'ram'); bindAllow('allowNet', 'net');
+
+      document.querySelectorAll('.allow-scr').forEach(cb => cb.addEventListener('change', () => {
+        const list = []; document.querySelectorAll('.allow-scr:checked').forEach(x => list.push(parseInt(x.dataset.scr, 10)));
+        cfg.allowed.screens = list.length ? list : [0]; pushConfig();
+      }));
+
+      document.getElementById('btnAdbConnect').addEventListener('click', async () => {
+        if (!isHosted) return;
+        adbLog.textContent = 'Connecting ADB + launching APK...';
+        try { const r = await fetch('/api/adb/connect', { method: 'POST' }); const d = await r.json(); adbLog.textContent = d.log || (d.ok ? 'Connected' : 'Failed'); pollAdb(); } catch (e) { adbLog.textContent = String(e); }
+      });
+      document.getElementById('btnReloadPhone').addEventListener('click', () => sendCmd('reload'));
+      document.querySelectorAll('[data-slide]').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-slide]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+        sendCmd('goto_slide', parseInt(btn.dataset.slide, 10));
+      }));
+      document.querySelectorAll('[data-theme]').forEach(btn => btn.addEventListener('click', () => { cfg.theme = btn.dataset.theme; pushConfig(); }));
+      document.querySelectorAll('[data-accent]').forEach(b => b.addEventListener('click', () => { cfg.custom.customAccent = b.dataset.accent; document.getElementById('inpAccent').value = b.dataset.accent; pushConfig(); }));
+      document.getElementById('inpAccent').addEventListener('input', e => { cfg.custom.customAccent = e.target.value; pushConfig(); });
+      document.getElementById('btnResetAccent').addEventListener('click', () => { cfg.custom.customAccent = ''; pushConfig(); });
+      document.getElementById('selClockModel').addEventListener('change', e => { cfg.custom.clockModel = e.target.value; pushConfig(); });
+      document.getElementById('selClockFont').addEventListener('change', e => { cfg.custom.clockFont = e.target.value; pushConfig(); });
+      document.getElementById('chk24h').addEventListener('change', e => { cfg.is24h = e.target.checked; pushConfig(); });
+      document.getElementById('chkSec').addEventListener('change', e => { cfg.showSeconds = e.target.checked; pushConfig(); });
+      document.getElementById('selTemp').addEventListener('change', e => { cfg.custom.tempUnit = e.target.value; pushConfig(); });
+      document.getElementById('rngScale').addEventListener('input', e => { cfg.custom.uiScale = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('rngRad').addEventListener('input', e => { cfg.custom.radius = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('chkMotion').addEventListener('change', e => { cfg.custom.reduceMotion = e.target.checked; pushConfig(); });
+
+      // Wallpaper Blur + Resize + Fit + Pos + Dim
+      document.getElementById('selWpFit').addEventListener('change', e => { cfg.custom.wallpaperFit = e.target.value; pushConfig(); });
+      document.getElementById('rngWpZoom').addEventListener('input', e => { cfg.custom.wallpaperZoom = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('rngWpBlur').addEventListener('input', e => { cfg.custom.wallpaperBlur = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('rngWpX').addEventListener('input', e => { cfg.custom.wallpaperPosX = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('rngWpY').addEventListener('input', e => { cfg.custom.wallpaperPosY = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('rngDim').addEventListener('input', e => { cfg.custom.wallpaperDim = parseInt(e.target.value, 10); pushConfig(); });
+      document.getElementById('inpWall').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0]; if (!file) return;
+        const reader = new FileReader(); reader.onload = () => { cfg.custom.wallpaperData = String(reader.result || ''); pushConfig(); };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('btnClearWall').addEventListener('click', () => { cfg.custom.wallpaperData = ''; pushConfig(); });
+
+      if (isHosted) fetch('/api/config').then(r => r.json()).then(d => { cfg = d; hydrateUI(); }).catch(() => hydrateUI());
+      else hydrateUI();
+      pollAdb(); pollTelemetry();
+      setInterval(pollAdb, 4000); setInterval(pollTelemetry, 1500);
+    })();
+  </script>
+</body>
+</html>
