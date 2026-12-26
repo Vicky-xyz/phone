@@ -2,7 +2,7 @@
 <html lang="en" data-theme="twilight">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Aether Pulse — Plain Borderless Display</title>
   <style>
     :root {
@@ -33,6 +33,10 @@
       --wp-zoom: 1;
       --wp-fit: cover;
       --wp-pos: 50% 50%;
+      --notch-left: 0px;
+      --notch-right: 0px;
+      --notch-top: 0px;
+      --notch-bottom: 0px;
       --font-sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --font-clock: var(--font-mono);
@@ -119,7 +123,10 @@
       transform-origin: top left;
       display: flex;
       flex-direction: column;
-      padding: 6px;
+      padding-top: calc(6px + max(env(safe-area-inset-top, 0px), var(--notch-top)));
+      padding-right: calc(6px + max(env(safe-area-inset-right, 0px), var(--notch-right)));
+      padding-bottom: calc(6px + max(env(safe-area-inset-bottom, 0px), var(--notch-bottom)));
+      padding-left: calc(6px + max(env(safe-area-inset-left, 0px), var(--notch-left)));
       gap: 6px;
     }
 
@@ -997,6 +1004,13 @@
         } else if (msg.type === 'telemetry' || typeof msg.cpu_usage === 'number') applyTelemetry(msg);
       }
 
+      window.__setNotchInsets = (l, r, t, b) => {
+        const rs = document.documentElement.style;
+        rs.setProperty('--notch-left', `${Math.max(0, Number(l) || 0)}px`);
+        rs.setProperty('--notch-right', `${Math.max(0, Number(r) || 0)}px`);
+        rs.setProperty('--notch-top', `${Math.max(0, Number(t) || 0)}px`);
+        rs.setProperty('--notch-bottom', `${Math.max(0, Number(b) || 0)}px`);
+      };
       window.addEventListener('message', ev => { if (ev && ev.data) handleMsg(ev.data); });
 
       function connectWS() {

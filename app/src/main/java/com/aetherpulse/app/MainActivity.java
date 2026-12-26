@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -16,13 +17,17 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private int notchLeftDp = 0;
+    private int notchRightDp = 0;
+    private int notchTopDp = 0;
+    private int notchBottomDp = 0;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // PhoneBox-style edge-to-edge awake frame window
+        // Edge-to-edge awake landscape frame with notch cutout support
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -47,12 +52,47 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pushNotchInsetsToWeb();
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setBackgroundColor(0xFF0F131A);
+        webView.setBackgroundColor(0xFF1C1B19);
+
+        // Dynamically detect notch/display cutout insets on launch & rotation
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            webView.setOnApplyWindowInsetsListener((v, insets) -> {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                float density = getResources().getDisplayMetrics().density;
+                if (density <= 0f) density = 1f;
+                if (cutout != null) {
+                    notchLeftDp = Math.round(cutout.getSafeInsetLeft() / density);
+                    notchRightDp = Math.round(cutout.getSafeInsetRight() / density);
+                    notchTopDp = Math.round(cutout.getSafeInsetTop() / density);
+                    notchBottomDp = Math.round(cutout.getSafeInsetBottom() / density);
+                } else {
+                    notchLeftDp = 0;
+                    notchRightDp = 0;
+                    notchTopDp = 0;
+                    notchBottomDp = 0;
+                }
+                pushNotchInsetsToWeb();
+                return insets;
+            });
+        }
 
         webView.loadUrl("file:///android_asset/index.html");
         enableImmersiveMode();
+    }
+
+    private void pushNotchInsetsToWeb() {
+        if (webView == null) return;
+        final String js = "window.__setNotchInsets && window.__setNotchInsets("
+            + notchLeftDp + "," + notchRightDp + "," + notchTopDp + "," + notchBottomDp + ");";
+        webView.post(() -> webView.evaluateJavascript(js, null));
     }
 
     @Override
@@ -60,6 +100,9 @@ public class MainActivity extends Activity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             enableImmersiveMode();
+            if (webView != null) {
+                webView.requestApplyInsets();
+            }
         }
     }
 
