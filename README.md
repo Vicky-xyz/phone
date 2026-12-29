@@ -85,7 +85,7 @@ On Windows, `laptop-host/start_adb.bat` automates `adb reverse`, launches the AP
 ## Local Build Instructions
 
 ### Prerequisites
-- **Desktop Host**: [Rust](https://rustup.rs/) stable toolchain (`cargo`, edition `2021`) + `adb` in `PATH`.
+- **Desktop Host**: [Rust](https://www.google.com/search?q=https%3A%2F%2Frustup.rs%2F) stable toolchain (`cargo`, edition `2021`) + `adb` in `PATH`.
 - **Android APK**: JDK 17 + Gradle `8.7` + Android SDK (`compileSdk 34`, `minSdk 24`, `targetSdk 34`).
 
 ### 1. Windows (`.exe`)
