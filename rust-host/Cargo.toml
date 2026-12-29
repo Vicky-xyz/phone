@@ -5,8 +5,7 @@ edition = "2021"
 description = "Native Rust low-RAM GUI control panel & ADB telemetry host for Aether Pulse (zero browser dependency)"
 
 [dependencies]
-tokio = { version = "1.40", features = ["rt", "net", "io-util", "time", "sync"] }
-serde = { version = "1.0", features = ["derive"] }
+tokio = { version = "1.40", features = ["rt", "net", "io-util", "time", "sync", "macros"] }
 serde_json = "1.0"
 sysinfo = "=0.30.13"
 sha1 = "0.10"

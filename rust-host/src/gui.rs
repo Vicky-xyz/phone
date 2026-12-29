@@ -286,7 +286,7 @@ impl ControlApp {
             rect,
             egui::Rounding::same(14.0),
             bg,
-            egui::Stroke::new(1.5, egui::Color32::from_rgb(56, 54, 50)),
+            egui::Stroke::new(1.5_f32, egui::Color32::from_rgb(56, 54, 50)),
         );
 
         // Wallpaper layer
@@ -354,14 +354,14 @@ impl ControlApp {
                 flap_rect,
                 egui::Rounding::same(6.0),
                 egui::Color32::from_rgba_unmultiplied(18, 17, 15, 220),
-                egui::Stroke::new(1.0, egui::Color32::from_rgb(54, 51, 47)),
+                egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(54, 51, 47)),
             );
             p.line_segment(
                 [
                     egui::pos2(flap_rect.left() + 2.0, flap_rect.center().y),
                     egui::pos2(flap_rect.right() - 2.0, flap_rect.center().y),
                 ],
-                egui::Stroke::new(1.0, egui::Color32::from_rgb(10, 10, 10)),
+                egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(10, 10, 10)),
             );
         }
         p.text(
@@ -457,7 +457,7 @@ impl eframe::App for ControlApp {
                 egui::Frame::none()
                     .fill(egui::Color32::from_rgb(24, 23, 21))
                     .inner_margin(egui::Margin::symmetric(14.0, 10.0))
-                    .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(44, 42, 38))),
+                    .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(44, 42, 38))),
             )
             .show(ctx, |ui| {
                 ui.horizontal_wrapped(|ui| {
@@ -575,7 +575,7 @@ impl eframe::App for ControlApp {
                 egui::Frame::none()
                     .fill(egui::Color32::from_rgb(28, 27, 25))
                     .inner_margin(egui::Margin::same(14.0))
-                    .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(44, 42, 38))),
+                    .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(44, 42, 38))),
             )
             .show(ctx, |ui| {
                 ui.label(
@@ -636,7 +636,7 @@ impl eframe::App for ControlApp {
                     .fill(egui::Color32::from_rgb(22, 21, 19))
                     .rounding(egui::Rounding::same(6.0))
                     .inner_margin(egui::Margin::same(8.0))
-                    .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(44, 42, 38)))
+                    .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(44, 42, 38)))
                     .show(ui, |ui| {
                         ui.label(
                             egui::RichText::new(toast_msg)
@@ -1149,7 +1149,7 @@ fn configure_stone_theme(ctx: &egui::Context) {
     visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(52, 49, 45);
     visuals.widgets.active.bg_fill = egui::Color32::from_rgb(66, 62, 57);
     visuals.selection.bg_fill = egui::Color32::from_rgb(92, 87, 79);
-    visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(181, 174, 163));
+    visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(181, 174, 163));
     ctx.set_visuals(visuals);
 }
 
