@@ -1,7 +1,15 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod backend;
-mod gui;
+
+use std::sync::{mpsc, Arc};
+use tao::{
+    dpi::LogicalSize,
+    event::{Event, WindowEvent},
+    event_loop::{ControlFlow, EventLoop},
+    window::WindowBuilder,
+};
+use wry::WebViewBuilder;
 
 fn main() {
     let mut port: u16 = 7878;
@@ -21,13 +29,51 @@ fn main() {
     }
 
     let state = backend::AppState::new(port);
-    backend::start_backend_thread(std::sync::Arc::clone(&state), !headless);
+    let (ready_tx, ready_rx) = mpsc::sync_channel::<()>(1);
+    backend::start_backend_thread(Arc::clone(&state), !headless, Some(ready_tx));
+    let _ = ready_rx.recv_timeout(std::time::Duration::from_secs(3));
 
     if headless {
         loop {
             std::thread::park();
         }
-    } else {
-        gui::run_native_gui(state);
     }
+
+    let url = format!("http://127.0.0.1:{port}/control");
+    let event_loop = EventLoop::new();
+    let window = WindowBuilder::new()
+        .with_title("Aether Pulse Control")
+        .with_inner_size(LogicalSize::new(1240.0, 760.0))
+        .with_min_inner_size(LogicalSize::new(880.0, 560.0))
+        .build(&event_loop)
+        .expect("Failed to create window");
+
+    let builder = WebViewBuilder::new()
+        .with_url(&url)
+        .with_background_color((28, 27, 25, 255));
+
+    #[cfg(target_os = "linux")]
+    let _webview = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        builder
+            .build_gtk(window.default_vbox().expect("vbox"))
+            .expect("Failed to create Linux WebView")
+    };
+
+    #[cfg(not(target_os = "linux"))]
+    let _webview = builder
+        .build(&window)
+        .expect("Failed to create WebView");
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        if let Event::WindowEvent {
+            event: WindowEvent::CloseRequested,
+            ..
+        } = event
+        {
+            *control_flow = ControlFlow::Exit;
+        }
+    });
 }

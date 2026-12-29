@@ -15,6 +15,7 @@ use tokio::sync::broadcast;
 use std::os::windows::process::CommandExt;
 
 const INDEX_HTML: &[u8] = include_bytes!("../../laptop-host/index.html");
+const CONTROL_HTML: &[u8] = include_bytes!("../../laptop-host/control.html");
 const MANIFEST_JSON: &[u8] = include_bytes!("../../laptop-host/manifest.json");
 const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
@@ -957,6 +958,48 @@ pub fn poll_adb_devices(state: &AppState) {
     }
 }
 
+
+pub fn get_adb_status_json(state: &AppState) -> Value {
+    match bg_cmd("adb").arg("devices").output() {
+        Ok(out) => {
+            let text = String::from_utf8_lossy(&out.stdout);
+            let mut devices = Vec::new();
+            let mut ready = Vec::new();
+            for line in text.lines().skip(1) {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                if parts.len() >= 2 {
+                    if parts[1] == "device" {
+                        ready.push(parts[0].to_string());
+                    }
+                    devices.push(json!({ "serial": parts[0], "state": parts[1] }));
+                }
+            }
+            if let Some(first) = ready.first() {
+                *state.adb_device_serial.lock().unwrap() = Some(first.clone());
+                *state.adb_status_text.lock().unwrap() = format!("Connected: {}", ready.join(", "));
+            } else {
+                *state.adb_device_serial.lock().unwrap() = None;
+                *state.adb_status_text.lock().unwrap() =
+                    "Plug phone USB & accept debugging prompt".to_string();
+            }
+            json!({
+                "adb_available": true,
+                "devices": devices,
+                "connected_clients": state.connected_clients()
+            })
+        }
+        Err(_) => {
+            *state.adb_device_serial.lock().unwrap() = None;
+            *state.adb_status_text.lock().unwrap() = "adb not found in PATH".to_string();
+            json!({
+                "adb_available": false,
+                "devices": [],
+                "connected_clients": state.connected_clients()
+            })
+        }
+    }
+}
+
 fn ws_encode_frame(payload: &[u8], opcode: u8) -> Vec<u8> {
     let n = payload.len();
     let mut out = Vec::with_capacity(n + 10);
@@ -1136,12 +1179,89 @@ async fn handle_client(mut stream: TcpStream, state: Arc<AppState>) {
     let resp = match (method.as_str(), path.as_str()) {
         ("OPTIONS", _) => http_response("204 No Content", "text/plain", b""),
         ("GET", "/") => http_response("200 OK", "text/html; charset=utf-8", INDEX_HTML),
+        ("GET", "/control") => http_response("200 OK", "text/html; charset=utf-8", CONTROL_HTML),
         ("GET", "/manifest.json") => {
             http_response("200 OK", "application/manifest+json; charset=utf-8", MANIFEST_JSON)
         }
         ("GET", "/api/config") => {
             let cfg = state.config.lock().unwrap().clone();
             json_resp("200 OK", &cfg)
+        }
+        ("POST", "/api/config") => {
+            match serde_json::from_slice::<Value>(&body) {
+                Ok(patch) => {
+                    let updated = {
+                        let mut cfg = state.config.lock().unwrap();
+                        *state.prev_config.lock().unwrap() = cfg.clone();
+                        merge_config(&mut cfg, &patch);
+                        save_config(&cfg);
+                        cfg.clone()
+                    };
+                    let _ = state
+                        .tx
+                        .send(json!({ "type": "config", "config": updated }).to_string());
+                    json_resp("200 OK", &json!({ "ok": true, "config": updated }))
+                }
+                Err(e) => json_resp(
+                    "400 Bad Request",
+                    &json!({ "ok": false, "message": format!("Invalid JSON: {e}") }),
+                ),
+            }
+        }
+        ("POST", "/api/config/reverse") => {
+            let restored = {
+                let mut cfg = state.config.lock().unwrap();
+                let mut prev = state.prev_config.lock().unwrap();
+                let old = cfg.clone();
+                *cfg = prev.clone();
+                *prev = old;
+                save_config(&cfg);
+                cfg.clone()
+            };
+            let _ = state
+                .tx
+                .send(json!({ "type": "config", "config": restored }).to_string());
+            json_resp("200 OK", &json!({ "ok": true, "config": restored }))
+        }
+        ("POST", "/api/command") => {
+            let payload: Value = serde_json::from_slice(&body).unwrap_or_else(|_| json!({}));
+            let action = payload
+                .get("action")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let slide = payload.get("slide").and_then(|v| v.as_i64());
+            state.send_command(&action, slide);
+            json_resp("200 OK", &json!({ "ok": true }))
+        }
+        ("GET", "/api/adb/status") => {
+            let st = Arc::clone(&state);
+            let res = tokio::task::spawn_blocking(move || get_adb_status_json(&st))
+                .await
+                .unwrap_or_else(|_| json!({ "adb_available": false, "devices": [], "connected_clients": 0 }));
+            json_resp("200 OK", &res)
+        }
+        ("POST", "/api/adb/connect") => {
+            let port = state.port;
+            let res = tokio::task::spawn_blocking(move || run_adb_reverse_and_launch(port))
+                .await
+                .unwrap_or_else(|_| json!({ "ok": false, "log": "connect failed" }));
+            json_resp("200 OK", &res)
+        }
+        ("POST", "/api/adb/restart") => {
+            let port = state.port;
+            let res = tokio::task::spawn_blocking(move || restart_adb_service(port))
+                .await
+                .unwrap_or_else(|_| json!({ "ok": false, "log": "restart failed" }));
+            json_resp("200 OK", &res)
+        }
+        ("POST", "/api/adb/disconnect") => {
+            state.send_command("disconnect", None);
+            let port = state.port;
+            let res = tokio::task::spawn_blocking(move || disconnect_adb_service(port))
+                .await
+                .unwrap_or_else(|_| json!({ "ok": false, "log": "disconnect failed" }));
+            json_resp("200 OK", &res)
         }
         ("GET", "/api/telemetry") => {
             let snap = state.latest_telemetry.lock().unwrap().clone();
@@ -1215,7 +1335,7 @@ async fn handle_client(mut stream: TcpStream, state: Arc<AppState>) {
     let _ = stream.write_all(&resp).await;
 }
 
-pub fn start_backend_thread(state: Arc<AppState>, gui_active: bool) {
+pub fn start_backend_thread(state: Arc<AppState>, gui_active: bool, ready_tx: Option<std::sync::mpsc::SyncSender<()>>) {
     // Initial ADB connect (detached persistent ADB)
     let adb_state = Arc::clone(&state);
     std::thread::spawn(move || {
@@ -1265,6 +1385,9 @@ pub fn start_backend_thread(state: Arc<AppState>, gui_active: bool) {
             });
 
             if let Ok(listener) = TcpListener::bind(("0.0.0.0", state.port)).await {
+                if let Some(tx) = ready_tx {
+                    let _ = tx.try_send(());
+                }
                 loop {
                     if let Ok((stream, _)) = listener.accept().await {
                         let st = Arc::clone(&state);

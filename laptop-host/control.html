@@ -686,6 +686,25 @@
       cropCanvas.addEventListener('pointermove', e => { if (!cropDrag) return; cropOffX = e.clientX - cropStartX; cropOffY = e.clientY - cropStartY; drawCropCanvas(cropCtx, cropCanvas.width, cropCanvas.height); });
       cropCanvas.addEventListener('pointerup', () => { cropDrag = false; });
 
+      function applyCurrentCrop(hideBox) {
+        if (!cropImg) return;
+        const outW = 1520, outH = 720;
+        const ratioX = outW / cropCanvas.width, ratioY = outH / cropCanvas.height;
+        const oc = document.createElement('canvas'); oc.width = outW; oc.height = outH;
+        const octx = oc.getContext('2d');
+        const savedX = cropOffX, savedY = cropOffY;
+        cropOffX = savedX * ratioX; cropOffY = savedY * ratioY;
+        drawCropCanvas(octx, outW, outH);
+        cropOffX = savedX; cropOffY = savedY;
+        cfg.custom.wallpaperData = oc.toDataURL('image/jpeg', 0.84);
+        cfg.custom.wallpaperFit = 'cover';
+        cfg.custom.wallpaperZoom = 100;
+        cfg.custom.wallpaperPosX = 50;
+        cfg.custom.wallpaperPosY = 50;
+        if (hideBox) cropBox.classList.remove('show');
+        pushConfig();
+      }
+
       document.getElementById('inpWall').addEventListener('change', e => {
         const file = e.target.files && e.target.files[0]; if (!file) return;
         const reader = new FileReader();
@@ -697,30 +716,14 @@
             document.getElementById('vCropZoom').textContent = '100%';
             cropBox.classList.add('show');
             drawCropCanvas(cropCtx, cropCanvas.width, cropCanvas.height);
+            applyCurrentCrop(false);
           };
           img.src = String(reader.result || '');
         };
         reader.readAsDataURL(file);
       });
 
-      document.getElementById('btnApplyCrop').addEventListener('click', () => {
-        if (!cropImg) return;
-        const outW = 1520, outH = 720;
-        const ratioX = outW / cropCanvas.width, ratioY = outH / cropCanvas.height;
-        const oc = document.createElement('canvas'); oc.width = outW; oc.height = outH;
-        const octx = oc.getContext('2d');
-        const savedX = cropOffX, savedY = cropOffY;
-        cropOffX = savedX * ratioX; cropOffY = savedY * ratioY;
-        drawCropCanvas(octx, outW, outH);
-        cropOffX = savedX; cropOffY = savedY;
-        cfg.custom.wallpaperData = oc.toDataURL('image/jpeg', 0.88);
-        cfg.custom.wallpaperFit = 'cover';
-        cfg.custom.wallpaperZoom = 100;
-        cfg.custom.wallpaperPosX = 50;
-        cfg.custom.wallpaperPosY = 50;
-        cropBox.classList.remove('show');
-        pushConfig();
-      });
+      document.getElementById('btnApplyCrop').addEventListener('click', () => applyCurrentCrop(true));
       document.getElementById('btnCancelCrop').addEventListener('click', () => { cropBox.classList.remove('show'); });
       document.getElementById('btnClearWall').addEventListener('click', () => { cfg.custom.wallpaperData = ''; pushConfig(); });
 
