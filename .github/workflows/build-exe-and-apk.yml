@@ -28,6 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Linux GUI & File Dialog Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libgl1-mesa-dev
       - uses: dtolnay/rust-toolchain@stable
       - name: Build Linux Release Binary
         working-directory: rust-host
@@ -66,7 +70,7 @@ jobs:
             <key>CFBundleIdentifier</key><string>com.aetherpulse.control</string>
             <key>CFBundleExecutable</key><string>AetherPulseControl</string>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleVersion</key><string>2.0.0</string>
+            <key>CFBundleVersion</key><string>2.1.0</string>
           </dict>
           </plist>
           PLIST

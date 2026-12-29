@@ -1,16 +1,19 @@
 [package]
 name = "aether-pulse-host"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
-description = "Ultra-low-RAM native Rust control panel & ADB telemetry host for Aether Pulse"
+description = "Native Rust low-RAM GUI control panel & ADB telemetry host for Aether Pulse (zero browser dependency)"
 
 [dependencies]
-tokio = { version = "1.40", features = ["rt", "net", "io-util", "time", "sync", "macros"] }
+tokio = { version = "1.40", features = ["rt", "net", "io-util", "time", "sync"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sysinfo = "=0.30.13"
 sha1 = "0.10"
 base64 = "0.22"
+eframe = { version = "=0.28.1", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+rfd = "=0.14.1"
+image = { version = "=0.25.2", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

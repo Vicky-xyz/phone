@@ -1,110 +1,38 @@
-# Aether Pulse
+# Aether Pulse — Native Rust GUI + Android ADB Display
 
-**Aether Pulse** turns an Android phone (tuned for **Xiaomi Redmi 8** `19:9` landscape displays with notch cutout support) into an ultra-low-RAM secondary clock, hardware monitor, and remote Task Manager linked to your **Windows, Linux, or macOS** host over **ADB USB** (`adb reverse tcp:7878 tcp:7878`).
+Lightweight landscape Clock, Real-Time Hardware Monitor, Optional Widgets, and Remote Task Manager linking a **100% Native Rust Desktop App** (Windows `.exe`, Linux binary, macOS `.app`) with an **Android Phone (`AetherPulse.apk`)** over USB ADB (`adb reverse tcp:7878 tcp:7878`).
 
----
+## Zero Browser Dependency & Low RAM
+- **No Edge / Chrome / WebView2 / Electron**: Desktop control panel renders natively via Rust `eframe`/`egui` + OpenGL (`glow`).
+- **RAM Usage**: ~15–30 MB with native control window open; ~5–8 MB in `--headless` mode.
+- **No Console Window on Windows**: Built with `#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]` and embedded `app_icon.ico`.
+- **Persistent Detached ADB**: `adb start-server` spawns detached (`DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`) so ADB keeps running even if you close the desktop app.
 
-## Highlights
+## Features
+- **Appearance, Borders & Tiles**: Neutral Stone / Warm Neutral / Cool Neutral / Graphite palettes, Custom Accent, 3D Flip or Digital Clock, 4 fonts (`Bahnschrift Condensed` default), Border width (`0–3px`), style (`solid`/`dashed`/`dotted`) & color, Tile surface (`Match Background` / `Soft Elevated` / `Custom Color`), padding, gap, and opacity.
+- **Optional Features & Widgets**: Toggle screens (`Clock`, `Monitor`, `Widgets`, `Tasks`), cards (`CPU`, `GPU`, `RAM`, `NET`), and widgets (`Focus Timer`, `World Clock`, `Mini Tasks`, `Power/Thermal`, `Storage`, `Host`, `Battery`, `Media & PC Controls`, `Quick Note`).
+- **Native 19:9 Wallpaper Cropper**: Native OS file picker (`rfd`) + `image` crate cropping to `1520×720` JPEG with Zoom, Pan X/Y, Dim, and Blur.
+- **Staged Preview → Apply on `Reload APK` + `Reverse Change`**: Edits preview live in the native 19:9 Redmi 8 frame; phone updates only when you click **Reload APK (Apply)**. **Reverse Change** reverts draft edits or undoes the last applied APK config.
+- **Dedicated GPU Priority & 2 Hz Telemetry**: Prioritizes discrete GPUs (`nvidia-smi`, WMI/CIM, `lspci`, `system_profiler`), streaming 500ms telemetry + 40-sample graphs and Top 20 Task Manager over WebSocket.
+- **Notch-Aware Android APK**: Uses `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES` + `DisplayCutout` insets.
 
-- **Ultra-Low-RAM Native Rust Host (`rust-host/`)**: Single-threaded Tokio + `sysinfo` + embedded HTML/CSS assets (`include_bytes!`). Runs in **~4–8 MB RAM** (no Python runtime, no heavy web frameworks, no terminal window on Windows, pauses polling when no phone is connected).
-- **Separate Native Builds**: Compiles natively for **Windows (`.exe` with embedded icon)**, **Linux (`aether-pulse-linux`)**, **macOS (`AetherPulseControl.app` + binary)**, and **Android (`AetherPulse.apk`)**.
-- **Tile & Border Customization**: Choose **Match Background**, **Soft Elevated**, or **Custom Color** tiles with adjustable padding (`4–14px`), grid gap (`2–12px`), opacity (`25–100%`), and customizable **Border Width (`0–3px`)**, **Style (`solid`, `dashed`, `dotted`)**, and **Color**.
-- **Optional Widgets & Features**: Toggle **Watch/Timer**, **Tasks ↗**, **Focus Counter**, **World Clocks**, **Quick Tasks**, **System Power**, **Storage Health**, **Host Link**, **Laptop Battery**, **Media & PC Controls** (Play/Pause, Next, Prev, Mute, Lock PC), and **Quick Note** individually from the control panel.
-- **Neutral Theme & Custom Borders**: Soft neutral stone/slate/graphite palettes with merged typography, seamless background-matched tiles, and customizable **Border Width (`0px` borderless up to `3px`)**, **Border Style (`solid`, `dashed`, `dotted`)**, and **Border Color**.
-- **3D Flip Clock & Real-Time Graphs**: GPU-composited `320ms` 3D flip clock (`Bahnschrift` condensed default) plus `2 Hz` (`500ms`) 40-sample SVG graphs with guide lines, area fill, and exact `KB/s`–`MB/s` network scaling.
-- **Dedicated GPU Detection**: Prioritizes discrete GPUs (`nvidia-smi` + `wmic`/PowerShell/`lspci`/`system_profiler`) over integrated/virtual adapters.
-- **Detailed Task Manager**: One-tap `Tasks ↗` shortcut, sort by `CPU` / `RAM`, live filter, quick-launch chips, tap-to-inspect process bar (PID, status, RAM %, path), and remote `End Task` / `+ Run`.
-- **19:9 Wallpaper Cropper + Staged Preview**: Drag-to-crop & zoom wallpapers to `1520×720` right inside the control panel. All edits stay in **Preview** until you click **Reload APK (Apply Changes)**, with a **Reverse Change** button to undo unapplied edits or revert the last applied APK state.
-- **Persistent ADB + Disconnect**: Starts `adb` detached so ADB stays alive even if you close the host app; use **Disconnect ADB** inside the control panel whenever you want to tear down the tunnel.
-- **Notch-Aware Landscape APK**: `MainActivity.java` reads `DisplayCutout` safe insets on launch and 180° rotation so content automatically resizes around the camera notch.
+## Build & Run
+### GitHub Actions (Automatic)
+Push to `main`/`master` or run **Build Native AetherPulse** in Actions to download:
+- `AetherPulse-Windows-EXE` (`AetherPulseControl.exe`)
+- `AetherPulse-Linux` (`aether-pulse-linux`)
+- `AetherPulse-macOS` (`AetherPulseControl-macOS.zip`)
+- `AetherPulse-Android-APK` (`AetherPulse.apk`)
 
----
+### Local Rust Build
+```bash
+# Ubuntu/Debian prerequisite:
+sudo apt-get install -y pkg-config libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libgl1-mesa-dev
 
-## Pre-Built Binaries (GitHub Actions)
-
-Push this repository to GitHub and open the **Actions** tab. Workflow `.github/workflows/build-exe-and-apk.yml` automatically builds four separate artifacts:
-
-| Platform | Artifact Name | Output File(s) |
-| :--- | :--- | :--- |
-| **Windows** | `AetherPulse-Windows-EXE` | `AetherPulseControl.exe` (no terminal, embedded icon) |
-| **Linux** | `AetherPulse-Linux` | `aether-pulse-linux` |
-| **macOS** | `AetherPulse-macOS` | `AetherPulseControl-macOS.zip` (`AetherPulseControl.app` + `aether-pulse-macos`) |
-| **Android** | `AetherPulse-Android-APK` | `AetherPulse.apk` |
-
----
-
-## Local Build Instructions
-
-### Prerequisites
-- **Desktop Host**: [Rust](https://rustup.rs/) (`cargo`, stable toolchain) + `adb` (Android Platform Tools) in `PATH`.
-- **Android APK**: JDK 17 + Gradle 8.7 + Android SDK (`compileSdk 34`).
-
-### 1. Windows (Native `.exe`)
-```powershell
 cd rust-host
 cargo build --release
-# Output: rust-host\target\release\aether-pulse-host.exe
 ```
 
-### 2. Linux (Native Binary)
-```bash
-cd rust-host
-cargo build --release
-# Output: rust-host/target/release/aether-pulse-host
-```
-
-### 3. macOS (Native Binary)
-```bash
-cd rust-host
-cargo build --release
-# Output: rust-host/target/release/aether-pulse-host
-```
-
-### 4. Android (`.apk`)
-```bash
-gradle assembleDebug --no-daemon
-# Output: app/build/outputs/apk/debug/app-debug.apk
-```
-*(Optional: place a `custom_icon.png` in the repo root before building in GitHub Actions to override the Android launcher icon.)*
-
----
-
-## Quick Start (ADB USB)
-
-1. Enable **USB Debugging** on your Android phone and connect via USB.
-2. Install the APK:
-   ```bash
-   adb install -r AetherPulse.apk
-   ```
-3. Run your platform's native binary (`AetherPulseControl.exe`, `./aether-pulse-linux`, or `AetherPulseControl.app`).
-   - It automatically sets up `adb reverse tcp:7878 tcp:7878`, launches the phone app, and opens the control panel at `http://127.0.0.1:7878/control`.
-4. **Ultra-Low-RAM Headless Mode** (no browser window opened):
-   ```bash
-   # Windows
-   AetherPulseControl.exe --headless
-   # Linux / macOS
-   ./aether-pulse-linux --headless
-   ```
-   Open `http://127.0.0.1:7878/control` in any browser only when you want to adjust settings.
-
----
-
-## Project Structure
-
-```text
-├── rust-host/                  # Native low-RAM Rust host (Windows / Linux / macOS)
-│   ├── Cargo.toml
-│   ├── build.rs                # Embeds Windows .ico resource
-│   └── src/main.rs             # Tokio HTTP/WebSocket server, sysinfo, ADB, GPU detection
-├── app/                        # Android APK source (landscape notch-aware WebView)
-│   └── src/main/
-│       ├── java/com/aetherpulse/app/MainActivity.java
-│       └── assets/index.html   # Synced phone display UI
-├── laptop-host/                # Shared web UI assets (embedded into Rust binary) + icon
-│   ├── control.html            # Control panel UI (preview, cropper, border & ADB controls)
-│   ├── index.html              # Phone display UI
-│   ├── manifest.json
-│   └── app_icon.ico            # Multi-size Windows icon
-└── .github/workflows/
-    └── build-exe-and-apk.yml   # Separate native builds for Windows, Linux, macOS & Android
-```
+### CLI Flags
+- `--port 7878` — Custom HTTP/WS/ADB port (default `7878`)
+- `--headless` — Run telemetry + ADB daemon only (~5–8 MB RAM, no GUI window)
