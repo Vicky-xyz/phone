@@ -2,8 +2,10 @@
 
 mod backend;
 
+use std::net::{SocketAddr, TcpStream};
 use std::process::Command;
 use std::sync::{mpsc, Arc};
+use std::time::Duration;
 
 fn launch_in_chrome(url: &str) {
     let app_arg = format!("--app={url}");
@@ -80,17 +82,27 @@ fn main() {
         }
     }
 
+    let url = format!("http://127.0.0.1:{port}/control");
+
+    // Single-instance guard: if already running on port, just reopen Chrome UI and exit
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    if TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_ok() {
+        if !headless {
+            launch_in_chrome(&url);
+        }
+        return;
+    }
+
     let state = backend::AppState::new(port);
     let (ready_tx, ready_rx) = mpsc::sync_channel::<()>(1);
     backend::start_backend_thread(Arc::clone(&state), true, Some(ready_tx));
-    let _ = ready_rx.recv_timeout(std::time::Duration::from_secs(3));
+    let _ = ready_rx.recv_timeout(Duration::from_secs(3));
 
     if !headless {
-        let url = format!("http://127.0.0.1:{port}/control");
         launch_in_chrome(&url);
     }
 
-    // Keep low-RAM Rust backend + ADB telemetry alive (~5-8 MB RAM even after Chrome window closes)
+    // Keep single low-RAM Rust backend + ADB telemetry alive (~5-8 MB RAM)
     loop {
         std::thread::park();
     }
