@@ -1,4 +1,4 @@
-name: Build Native AetherPulse (Windows, Linux, macOS & Android)
+name: Build Native AetherPulse (Windows, Linux & Android)
 
 on:
   push:
@@ -41,43 +41,6 @@ jobs:
         with:
           name: AetherPulse-Linux
           path: aether-pulse-linux
-
-  build-macos:
-    name: Build Native macOS Binary & App
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build macOS Release Binary
-        working-directory: rust-host
-        run: cargo build --release
-      - name: Package macOS Binary & .app Bundle
-        run: |
-          cp rust-host/target/release/aether-pulse-host aether-pulse-macos
-          chmod +x aether-pulse-macos
-          mkdir -p AetherPulseControl.app/Contents/MacOS
-          cp aether-pulse-macos AetherPulseControl.app/Contents/MacOS/AetherPulseControl
-          cat << 'PLIST' > AetherPulseControl.app/Contents/Info.plist
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleName</key><string>AetherPulseControl</string>
-            <key>CFBundleIdentifier</key><string>com.aetherpulse.control</string>
-            <key>CFBundleExecutable</key><string>AetherPulseControl</string>
-            <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleVersion</key><string>2.3.0</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict>
-          </plist>
-          PLIST
-          codesign --force --deep --sign - AetherPulseControl.app || true
-          zip -r AetherPulseControl-macOS.zip aether-pulse-macos AetherPulseControl.app
-      - name: Upload macOS Package
-        uses: actions/upload-artifact@v4
-        with:
-          name: AetherPulse-macOS
-          path: AetherPulseControl-macOS.zip
 
   build-apk:
     name: Build Native Android (.apk)

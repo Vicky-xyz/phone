@@ -1,11 +1,12 @@
 [package]
 name = "aether-pulse-host"
-version = "2.3.0"
+version = "2.0.0"
 edition = "2021"
-description = "Ultra-low-RAM Rust ADB telemetry host & Chrome app-mode control panel for Aether Pulse"
+description = "Ultra-low-RAM native Rust control panel & ADB telemetry host for Aether Pulse"
 
 [dependencies]
 tokio = { version = "1.40", features = ["rt", "net", "io-util", "time", "sync", "macros"] }
+serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sysinfo = "=0.30.13"
 sha1 = "0.10"
