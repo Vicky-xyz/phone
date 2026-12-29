@@ -48,22 +48,23 @@ fn main() {
         .build(&event_loop)
         .expect("Failed to create window");
 
-    let builder = WebViewBuilder::new()
-        .with_url(&url)
-        .with_background_color((28, 27, 25, 255));
-
     #[cfg(target_os = "linux")]
     let _webview = {
         use tao::platform::unix::WindowExtUnix;
         use wry::WebViewBuilderExtUnix;
-        builder
-            .build_gtk(window.default_vbox().expect("vbox"))
+        let vbox = window.default_vbox().expect("vbox");
+        WebViewBuilder::new_gtk(vbox)
+            .with_url(&url)
+            .with_background_color((28, 27, 25, 255))
+            .build()
             .expect("Failed to create Linux WebView")
     };
 
     #[cfg(not(target_os = "linux"))]
-    let _webview = builder
-        .build(&window)
+    let _webview = WebViewBuilder::new(&window)
+        .with_url(&url)
+        .with_background_color((28, 27, 25, 255))
+        .build()
         .expect("Failed to create WebView");
 
     event_loop.run(move |event, _, control_flow| {
