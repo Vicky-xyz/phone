@@ -10,6 +10,10 @@
       --bg: #1c1b19;
       --panel: var(--bg);
       --tile: var(--bg);
+      --tile-elev: #252421;
+      --tile-pad: 8px;
+      --tile-gap: 6px;
+      --tile-op: 1;
       --track: #272522;
       --split-line: rgba(214, 210, 203, 0.14);
       --text: #d6d2cb;
@@ -26,6 +30,9 @@
       --c-warn-bg: rgba(196, 171, 134, 0.15);
       --c-hot-bg: rgba(194, 142, 136, 0.15);
       --radius: 12px;
+      --bdr-w: 0px;
+      --bdr-style: solid;
+      --bdr-col: rgba(214, 210, 203, 0.22);
       --ui-scale: 1;
       --dur: 120ms;
       --wp-dim: 0.45;
@@ -43,21 +50,21 @@
     }
 
     html[data-theme="warm-stone"] {
-      --bg: #e8e5df; --panel: var(--bg); --tile: var(--bg); --track: #dcd7ce; --split-line: rgba(61, 58, 53, 0.14);
+      --bg: #e8e5df; --tile-elev: #dedad2; --panel: var(--bg); --tile: var(--bg); --track: #dcd7ce; --split-line: rgba(61, 58, 53, 0.14); --bdr-col: rgba(61, 58, 53, 0.22);
       --text: #3d3a35; --muted: #78736a; --accent: #6e675e; --accent-fg: #f3f1ec; --accent-soft: rgba(110, 103, 94, 0.13);
       --c-cool: #516b5d; --c-info: #566875; --c-warn: #8a6f49; --c-hot: #8f5953;
       --c-cool-bg: rgba(81, 107, 93, 0.11); --c-info-bg: rgba(86, 104, 117, 0.11);
       --c-warn-bg: rgba(138, 111, 73, 0.12); --c-hot-bg: rgba(143, 89, 83, 0.12);
     }
     html[data-theme="cool-slate"] {
-      --bg: #e4e6e8; --panel: var(--bg); --tile: var(--bg); --track: #d6d9dc; --split-line: rgba(52, 56, 61, 0.14);
+      --bg: #e4e6e8; --tile-elev: #d9dcdf; --panel: var(--bg); --tile: var(--bg); --track: #d6d9dc; --split-line: rgba(52, 56, 61, 0.14); --bdr-col: rgba(52, 56, 61, 0.22);
       --text: #34383d; --muted: #6c7178; --accent: #5e646b; --accent-fg: #f2f3f5; --accent-soft: rgba(94, 100, 107, 0.13);
       --c-cool: #4e685d; --c-info: #516575; --c-warn: #856d4a; --c-hot: #8c5854;
       --c-cool-bg: rgba(78, 104, 93, 0.11); --c-info-bg: rgba(81, 101, 117, 0.11);
       --c-warn-bg: rgba(133, 109, 74, 0.12); --c-hot-bg: rgba(140, 88, 84, 0.12);
     }
     html[data-theme="charcoal-onyx"] {
-      --bg: #141414; --panel: var(--bg); --tile: var(--bg); --track: #202020; --split-line: rgba(204, 204, 204, 0.14);
+      --bg: #141414; --tile-elev: #1e1e1e; --panel: var(--bg); --tile: var(--bg); --track: #202020; --split-line: rgba(204, 204, 204, 0.14); --bdr-col: rgba(204, 204, 204, 0.22);
       --text: #cccccc; --muted: #828282; --accent: #a6a6a6; --accent-fg: #141414; --accent-soft: rgba(166, 166, 166, 0.15);
       --c-cool: #8fa397; --c-info: #93a1ab; --c-warn: #bfa680; --c-hot: #bd8884;
     }
@@ -147,6 +154,7 @@
     .panel {
       background: var(--panel);
       border-radius: var(--radius);
+      border: var(--bdr-w) var(--bdr-style) var(--bdr-col);
       padding: 10px 11px;
       display: flex;
       flex-direction: column;
@@ -235,6 +243,7 @@
       position: relative;
       background: var(--tile);
       border-radius: 9px;
+      border: var(--bdr-w) var(--bdr-style) var(--bdr-col);
       min-width: 56px;
       height: 64px;
       display: flex;
@@ -316,15 +325,17 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      gap: var(--tile-gap);
       flex: 1;
       min-height: 0;
       margin-top: 6px;
     }
     .card {
       background: var(--tile);
+      opacity: var(--tile-op);
       border-radius: calc(var(--radius) - 2px);
-      padding: 8px 10px;
+      border: var(--bdr-w) var(--bdr-style) var(--bdr-col);
+      padding: var(--tile-pad) calc(var(--tile-pad) + 2px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -515,14 +526,36 @@
       cursor: pointer;
     }
 
-    /* Screen 2: Widgets */
+    /* Screen 2: Optional Auto-Reflow Widgets */
     .widgets-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-auto-rows: minmax(0, 1fr);
+      gap: var(--tile-gap);
       width: 100%;
       height: 100%;
+    }
+    .widgets-grid .panel {
+      background: var(--tile);
+      opacity: var(--tile-op);
+      padding: var(--tile-pad) calc(var(--tile-pad) + 2px);
+    }
+    .note-box {
+      width: 100%;
+      flex: 1;
+      resize: none;
+      background: var(--track);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      padding: 6px 7px;
+      border-radius: 7px;
+      outline: none;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
     }
     .task-item { display: flex; align-items: center; gap: 6px; font-size: 10.5px; cursor: pointer; }
     .task-item input:checked + span { text-decoration: line-through; color: var(--muted); }
@@ -561,7 +594,7 @@
       <div class="overview-grid" id="overviewGrid">
         <div class="panel clock-panel" id="panelClock">
           <div class="panel-top">
-            <div class="seg" role="tablist">
+            <div class="seg" id="clockModeSeg" role="tablist">
               <button class="active" data-cmode="clock">Clock</button>
               <button data-cmode="sw">Watch</button>
               <button data-cmode="tmr">Timer</button>
@@ -711,10 +744,10 @@
       </div>
     </section>
 
-    <!-- SCREEN 2: WIDGETS -->
+    <!-- SCREEN 2: OPTIONAL WIDGETS -->
     <section class="screen" data-screen="2">
-      <div class="widgets-grid">
-        <div class="panel" style="justify-content:space-between;">
+      <div class="widgets-grid" id="widgetsGrid">
+        <div class="panel" id="widFocus" style="justify-content:space-between;">
           <span class="kicker">Focus Counter</span>
           <div class="big-row">
             <span class="big-val" id="wFocusVal">0</span>
@@ -726,7 +759,7 @@
           <span class="sub-row"><span>Sessions</span><span id="wFocusReset" style="cursor:pointer;color:var(--accent);">Reset</span></span>
         </div>
 
-        <div class="panel" style="gap:6px;">
+        <div class="panel" id="widWorld" style="gap:5px;">
           <span class="kicker">World Clocks</span>
           <div class="world-row"><span>India (IST)</span><strong id="wcIST">--:--</strong></div>
           <div class="world-row"><span>UTC</span><strong id="wcUTC">--:--</strong></div>
@@ -734,29 +767,53 @@
           <div class="world-row"><span>Tokyo</span><strong id="wcTYO">--:--</strong></div>
         </div>
 
-        <div class="panel" style="gap:5px;">
+        <div class="panel" id="widTasks" style="gap:5px;">
           <span class="kicker">Quick Tasks</span>
           <label class="task-item"><input type="checkbox" /> <span>Review daily build</span></label>
           <label class="task-item"><input type="checkbox" /> <span>Check thermals under load</span></label>
           <label class="task-item"><input type="checkbox" /> <span>Sync workspace backup</span></label>
         </div>
 
-        <div class="panel" style="justify-content:space-between;">
+        <div class="panel" id="widPower" style="justify-content:space-between;">
           <span class="kicker">System Power</span>
           <div class="big-row"><span class="big-val" id="wPower">-- W</span><span class="pill st-info">Est. Draw</span></div>
           <span class="sub-row"><span id="wCpuW">CPU --W</span><span id="wGpuW">GPU --W</span></span>
         </div>
 
-        <div class="panel" style="justify-content:space-between;">
+        <div class="panel" id="widStorage" style="justify-content:space-between;">
           <span class="kicker">Storage Health</span>
           <div class="big-row"><span class="big-val" id="wDiskPct">--%</span><span class="pill" id="wDiskLbl">Main</span></div>
           <div class="bar-track"><div class="bar-fill st-cool" id="wDiskBar"></div></div>
         </div>
 
-        <div class="panel" style="justify-content:space-between;">
+        <div class="panel" id="widHost" style="justify-content:space-between;">
           <span class="kicker">Host Link</span>
           <div class="big-row"><span class="big-val st-cool" id="wHostState" style="font-size:1.15rem;">Standby</span><span class="pill">ADB :7878</span></div>
           <span class="sub-row"><span id="wHostName">Local PC</span><span id="wUpTime">Up --</span></span>
+        </div>
+
+        <div class="panel" id="widBattery" style="justify-content:space-between;">
+          <span class="kicker">Laptop Battery</span>
+          <div class="big-row"><span class="big-val st-cool" id="wBattPct">--%</span><span class="pill" id="wBattState">AC / --</span></div>
+          <div class="bar-track"><div class="bar-fill st-cool" id="wBattBar" style="width:0%"></div></div>
+        </div>
+
+        <div class="panel" id="widMedia" style="justify-content:space-between;gap:5px;">
+          <span class="kicker">Media &amp; PC</span>
+          <div class="media-grid">
+            <button class="mbtn" data-media="prev">⏮</button>
+            <button class="mbtn accent" data-media="playpause">⏯</button>
+            <button class="mbtn" data-media="next">⏭</button>
+          </div>
+          <div class="mini-btns" style="justify-content:space-between;">
+            <button class="mbtn" data-media="mute">Mute</button>
+            <button class="mbtn" data-media="lock">Lock PC</button>
+          </div>
+        </div>
+
+        <div class="panel" id="widNotes" style="gap:4px;">
+          <span class="kicker">Quick Note</span>
+          <textarea class="note-box" id="wNoteText" placeholder="Jot a quick note..."></textarea>
         </div>
       </div>
     </section>
@@ -794,9 +851,9 @@
         theme: 'twilight',
         is24h: true,
         showSeconds: true,
-        allowed: { clock: true, dayProgress: true, cpu: true, gpu: true, ram: true, net: true, screens: [0, 1, 2, 3] },
+        allowed: { clock: true, dayProgress: true, clockModes: true, quickTasksBtn: true, cpu: true, gpu: true, ram: true, net: true, wFocus: true, wWorld: true, wTasks: true, wPower: true, wStorage: true, wHost: true, wBattery: true, wMedia: true, wNotes: false, screens: [0, 1, 2, 3] },
         custom: {
-          customAccent: '', radius: 12, uiScale: 100, clockModel: 'flip', clockFont: 'condensed',
+          customAccent: '', radius: 12, borderWidth: 0, borderStyle: 'solid', borderColor: '', tileMode: 'bg', tileColor: '', tilePad: 8, tileGap: 6, tileOpacity: 100, uiScale: 100, clockModel: 'flip', clockFont: 'condensed',
           tempUnit: 'C', reduceMotion: false,
           wallpaperData: '', wallpaperDim: 45, wallpaperBlur: 0, wallpaperZoom: 100, wallpaperFit: 'cover', wallpaperPosX: 50, wallpaperPosY: 50
         }
@@ -967,7 +1024,17 @@
       // Focus Counter
       let focusCount = parseInt(localStorage.getItem('ap_focus_cnt') || '0', 10) || 0;
       const syncFocus = () => { document.getElementById('wFocusVal').textContent = String(focusCount); localStorage.setItem('ap_focus_cnt', String(focusCount)); };
-      document.getElementById('wFocusInc').addEventListener('click', () => { focusCount++; syncFocus(); });
+      document.getElementById('wFocusInc').addEventListener('click', () => { focusCount++; syncFocus();
+      const noteEl = document.getElementById('wNoteText');
+      if (noteEl) {
+        noteEl.value = localStorage.getItem('ap_quick_note') || '';
+        noteEl.addEventListener('input', () => localStorage.setItem('ap_quick_note', noteEl.value));
+      }
+      document.querySelectorAll('[data-media]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fetch(`http://127.0.0.1:7878/api/media/${btn.dataset.media}`, { method: 'POST' }).catch(() => {});
+        });
+      }); });
       document.getElementById('wFocusDec').addEventListener('click', () => { focusCount = Math.max(0, focusCount - 1); syncFocus(); });
       document.getElementById('wFocusReset').addEventListener('click', () => { focusCount = 0; syncFocus(); });
       syncFocus();
@@ -1000,6 +1067,19 @@
         const sc = Math.max(65, Math.min(125, cfg.custom.uiScale || 100));
         root.style.setProperty('--ui-scale', (sc / 100).toFixed(2));
         root.style.setProperty('--radius', `${cfg.custom.radius ?? 12}px`);
+        root.style.setProperty('--bdr-w', `${Math.max(0, Math.min(4, Number(cfg.custom.borderWidth) || 0))}px`);
+        root.style.setProperty('--bdr-style', cfg.custom.borderStyle || 'solid');
+        if (cfg.custom.borderColor) root.style.setProperty('--bdr-col', cfg.custom.borderColor);
+        else root.style.removeProperty('--bdr-col');
+
+        // Tile customization
+        const tMode = cfg.custom.tileMode || 'bg';
+        if (tMode === 'elevated') root.style.setProperty('--tile', 'var(--tile-elev)');
+        else if (tMode === 'custom' && cfg.custom.tileColor) root.style.setProperty('--tile', cfg.custom.tileColor);
+        else root.style.removeProperty('--tile');
+        root.style.setProperty('--tile-pad', `${Math.max(4, Math.min(16, Number(cfg.custom.tilePad) || 8))}px`);
+        root.style.setProperty('--tile-gap', `${Math.max(2, Math.min(14, Number(cfg.custom.tileGap) || 6))}px`);
+        root.style.setProperty('--tile-op', (Math.max(20, Math.min(100, Number(cfg.custom.tileOpacity) || 100)) / 100).toFixed(2));
         root.style.setProperty('--font-clock', FONT_MAP[cfg.custom.clockFont] || FONT_MAP.condensed);
 
         // Wallpaper Blur + Resize + Fit + Position + Dim
@@ -1050,6 +1130,17 @@
         setVis('cardGpu', a.gpu !== false);
         setVis('cardRam', a.ram !== false);
         setVis('cardNet', a.net !== false);
+        setVis('clockModeSeg', a.clockModes !== false);
+        setVis('btnQuickTm', a.quickTasksBtn !== false);
+        setVis('widFocus', a.wFocus !== false);
+        setVis('widWorld', a.wWorld !== false);
+        setVis('widTasks', a.wTasks !== false);
+        setVis('widPower', a.wPower !== false);
+        setVis('widStorage', a.wStorage !== false);
+        setVis('widHost', a.wHost !== false);
+        setVis('widBattery', a.wBattery !== false);
+        setVis('widMedia', a.wMedia !== false);
+        setVis('widNotes', a.wNotes === true);
 
         const allowedScrs = Array.isArray(a.screens) ? a.screens.filter(x => x >= 0 && x <= 3) : [0, 1, 2, 3];
         document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1186,6 +1277,19 @@
         document.getElementById('wHostState').textContent = 'Connected';
         document.getElementById('wHostName').textContent = t.hostname || 'Laptop';
         document.getElementById('wUpTime').textContent = upStr;
+        if (typeof t.battery_pct === 'number' && t.battery_pct >= 0) {
+          const bp = Math.max(0, Math.min(100, Math.round(t.battery_pct)));
+          const bt = bp <= 20 ? 'st-hot' : bp <= 40 ? 'st-warn' : 'st-cool';
+          document.getElementById('wBattPct').textContent = `${bp}%`;
+          setTone('wBattPct', 'big-val', bt);
+          document.getElementById('wBattBar').style.width = `${bp}%`;
+          setTone('wBattBar', 'bar-fill', bt);
+          document.getElementById('wBattState').textContent = t.battery_charging ? 'Charging' : 'On Battery';
+        } else {
+          document.getElementById('wBattPct').textContent = 'AC';
+          document.getElementById('wBattState').textContent = 'Plugged In';
+          document.getElementById('wBattBar').style.width = '100%';
+        }
 
         if (Array.isArray(t.processes) && t.processes.length) {
           latestProcs = t.processes;

@@ -1,4 +1,4 @@
-name: Build AetherPulse EXE & APK
+name: Build Native AetherPulse (Windows, Linux, macOS & Android)
 
 on:
   push:
@@ -6,50 +6,79 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-exe:
-    name: Build Low-RAM Windows Control Panel (.exe)
+  build-windows:
+    name: Build Native Windows (.exe)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install psutil & PyInstaller
-        run: |
-          pip install -r laptop-host/requirements.txt pyinstaller
-
-      - name: Build Low-RAM AetherPulseControl.exe with Icon
-        run: |
-          pyinstaller --noconfirm --onefile --noconsole --name AetherPulseControl `
-            --icon laptop-host/app_icon.ico `
-            --add-data "laptop-host/control.html;." `
-            --add-data "laptop-host/index.html;." `
-            --add-data "laptop-host/manifest.json;." `
-            --exclude-module tkinter `
-            --exclude-module unittest `
-            --exclude-module pydoc `
-            --exclude-module sqlite3 `
-            --exclude-module xmlrpc `
-            --exclude-module doctest `
-            --exclude-module pdb `
-            --exclude-module turtle `
-            --exclude-module idlelib `
-            --exclude-module test `
-            --exclude-module distutils `
-            --exclude-module lib2to3 `
-            laptop-host/server.py
-
-      - name: Upload AetherPulseControl.exe
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Windows Release Binary
+        working-directory: rust-host
+        run: cargo build --release
+      - name: Rename Windows Binary
+        run: Copy-Item rust-host/target/release/aether-pulse-host.exe AetherPulseControl.exe
+      - name: Upload Windows EXE
         uses: actions/upload-artifact@v4
         with:
-          name: AetherPulseControl-EXE
-          path: dist/AetherPulseControl.exe
+          name: AetherPulse-Windows-EXE
+          path: AetherPulseControl.exe
+
+  build-linux:
+    name: Build Native Linux Binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Linux Release Binary
+        working-directory: rust-host
+        run: cargo build --release
+      - name: Package Linux Binary
+        run: |
+          cp rust-host/target/release/aether-pulse-host aether-pulse-linux
+          chmod +x aether-pulse-linux
+      - name: Upload Linux Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherPulse-Linux
+          path: aether-pulse-linux
+
+  build-macos:
+    name: Build Native macOS Binary & App
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build macOS Release Binary
+        working-directory: rust-host
+        run: cargo build --release
+      - name: Package macOS Binary & .app Bundle
+        run: |
+          cp rust-host/target/release/aether-pulse-host aether-pulse-macos
+          chmod +x aether-pulse-macos
+          mkdir -p AetherPulseControl.app/Contents/MacOS
+          cp aether-pulse-macos AetherPulseControl.app/Contents/MacOS/AetherPulseControl
+          cat << 'PLIST' > AetherPulseControl.app/Contents/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>AetherPulseControl</string>
+            <key>CFBundleIdentifier</key><string>com.aetherpulse.control</string>
+            <key>CFBundleExecutable</key><string>AetherPulseControl</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleVersion</key><string>2.0.0</string>
+          </dict>
+          </plist>
+          PLIST
+          zip -r AetherPulseControl-macOS.zip aether-pulse-macos AetherPulseControl.app
+      - name: Upload macOS Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherPulse-macOS
+          path: AetherPulseControl-macOS.zip
 
   build-apk:
-    name: Build Android App (.apk)
+    name: Build Native Android (.apk)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -77,8 +106,8 @@ jobs:
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk AetherPulse.apk
 
-      - name: Upload AetherPulse.apk
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: AetherPulse-APK
+          name: AetherPulse-Android-APK
           path: AetherPulse.apk
