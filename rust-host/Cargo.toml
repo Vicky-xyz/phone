@@ -1,8 +1,8 @@
 [package]
 name = "aether-pulse-host"
-version = "2.2.0"
+version = "2.3.0"
 edition = "2021"
-description = "Native Rust WebView desktop control panel & ADB telemetry host for Aether Pulse"
+description = "Ultra-low-RAM Rust ADB telemetry host & Chrome app-mode control panel for Aether Pulse"
 
 [dependencies]
 tokio = { version = "1.40", features = ["rt", "net", "io-util", "time", "sync", "macros"] }
@@ -10,8 +10,6 @@ serde_json = "1.0"
 sysinfo = "=0.30.13"
 sha1 = "0.10"
 base64 = "0.22"
-tao = "=0.30.3"
-wry = "=0.44.0"
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

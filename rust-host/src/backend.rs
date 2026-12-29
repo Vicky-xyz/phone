@@ -801,7 +801,7 @@ pub struct AppState {
 impl AppState {
     pub fn new(port: u16) -> Arc<Self> {
         let init_cfg = load_config();
-        let (tx, _) = broadcast::channel::<String>(32);
+        let (tx, _) = broadcast::channel::<String>(8);
         Arc::new(Self {
             port,
             config: Mutex::new(init_cfg.clone()),
