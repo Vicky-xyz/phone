@@ -782,7 +782,7 @@ impl eframe::App for ControlApp {
                                     });
 
                                     // Interactive 19:9 drag-to-pan crop box
-                                    if let Some(ref tex) = self.wp_texture {
+                                   if let Some(tex_id) = self.wp_texture.as_ref().map(|t| t.id()) {
                                         let cw = ui.available_width();
                                         let ch = (cw * (9.0 / 19.0)).round();
                                         let (crect, resp) = ui.allocate_exact_size(
@@ -808,7 +808,7 @@ impl eframe::App for ControlApp {
                                         let uv = egui::Rect::from_min_max(egui::pos2(u0, v0), egui::pos2(u0 + uv_w, v0 + uv_h));
                                         let p = ui.painter_at(crect);
                                         p.rect_filled(crect, egui::Rounding::same(7.0), egui::Color32::from_rgb(18, 17, 16));
-                                        p.image(tex.id(), crect, uv, egui::Color32::WHITE);
+                                        p.image(tex_id, crect, uv, egui::Color32::WHITE);
                                         p.rect_stroke(crect, egui::Rounding::same(7.0), egui::Stroke::new(1.0_f32, C_ACCENT));
                                         p.text(
                                             egui::pos2(crect.left() + 6.0, crect.bottom() - 8.0),
