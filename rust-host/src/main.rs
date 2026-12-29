@@ -7,15 +7,25 @@ use std::process::Command;
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
+fn log_line(msg: &str) {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let path = dir.join("aether_pulse.log");
+            let _ = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .and_then(|mut f| {
+                    use std::io::Write;
+                    writeln!(f, "{msg}")
+                });
+        }
+    }
+}
+
 fn launch_in_chrome(url: &str) {
     let app_arg = format!("--app={url}");
-    let flags = [
-        app_arg.as_str(),
-        "--window-size=1240,760",
-        "--disable-extensions",
-        "--renderer-process-limit=1",
-        "--js-flags=--max-old-space-size=48",
-    ];
+    let flags = [app_arg.as_str(), "--window-size=1240,760"];
 
     #[cfg(target_os = "windows")]
     {
@@ -66,6 +76,10 @@ fn launch_in_chrome(url: &str) {
 }
 
 fn main() {
+    std::panic::set_hook(Box::new(|info| {
+        log_line(&format!("PANIC: {info}"));
+    }));
+
     let mut port: u16 = 7878;
     let mut headless = false;
 
@@ -84,7 +98,7 @@ fn main() {
 
     let url = format!("http://127.0.0.1:{port}/control");
 
-    // Single-instance guard: if already running on port, just reopen Chrome UI and exit
+    // Single-instance guard: if already running on port, reopen Chrome UI and exit
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     if TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_ok() {
         if !headless {
@@ -96,7 +110,9 @@ fn main() {
     let state = backend::AppState::new(port);
     let (ready_tx, ready_rx) = mpsc::sync_channel::<()>(1);
     backend::start_backend_thread(Arc::clone(&state), true, Some(ready_tx));
-    let _ = ready_rx.recv_timeout(Duration::from_secs(3));
+    if ready_rx.recv_timeout(Duration::from_secs(3)).is_err() {
+        log_line(&format!("WARN: server bind timeout on port {port}"));
+    }
 
     if !headless {
         launch_in_chrome(&url);
