@@ -1,0 +1,23 @@
+[package]
+name = "moon-core"
+version = "2.9.0"
+edition = "2021"
+description = "Native Rust core for Moon Android music player"
+
+[lib]
+name = "moon_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+hex = "0.4"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
